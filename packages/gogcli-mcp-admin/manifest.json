@@ -116,6 +116,66 @@
     {
       "name": "gog_auth_run",
       "description": "Run any gog auth subcommand (escape hatch)"
+    },
+    {
+      "name": "gog_admin_users_list",
+      "description": "List the Workspace users in a domain"
+    },
+    {
+      "name": "gog_admin_users_get",
+      "description": "Get one Workspace user (name, org unit, admin, suspended, last sign-in)"
+    },
+    {
+      "name": "gog_admin_users_create",
+      "description": "Create a Workspace user; the result contains the generated initial password (confirmation-gated)"
+    },
+    {
+      "name": "gog_admin_users_delete",
+      "description": "Permanently delete a Workspace user and their data (confirmation-gated)"
+    },
+    {
+      "name": "gog_admin_users_suspend",
+      "description": "Suspend a Workspace user; cannot be undone here (confirmation-gated)"
+    },
+    {
+      "name": "gog_admin_groups_list",
+      "description": "List the Google Groups in a Workspace domain"
+    },
+    {
+      "name": "gog_admin_groups_members_list",
+      "description": "List the members of a Workspace group"
+    },
+    {
+      "name": "gog_admin_groups_members_add",
+      "description": "Add a person to a Workspace group (confirmation-gated)"
+    },
+    {
+      "name": "gog_admin_groups_members_remove",
+      "description": "Remove a person from a Workspace group (confirmation-gated)"
+    },
+    {
+      "name": "gog_admin_orgunits_list",
+      "description": "List Workspace organizational units"
+    },
+    {
+      "name": "gog_admin_orgunits_get",
+      "description": "Get one Workspace organizational unit"
+    },
+    {
+      "name": "gog_admin_orgunits_create",
+      "description": "Create an (empty) Workspace organizational unit"
+    },
+    {
+      "name": "gog_admin_orgunits_update",
+      "description": "Rename, re-describe or move a Workspace organizational unit"
+    },
+    {
+      "name": "gog_admin_orgunits_delete",
+      "description": "Delete an empty Workspace organizational unit"
+    },
+    {
+      "name": "gog_admin_run",
+      "description": "Run any gog admin subcommand not covered by the other tools"
     }
   ],
   "compatibility": {
