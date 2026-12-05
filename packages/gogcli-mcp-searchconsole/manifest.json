@@ -115,6 +115,42 @@
     {
       "name": "gog_auth_run",
       "description": "Run any gog auth subcommand (escape hatch)"
+    },
+    {
+      "name": "gog_searchconsole_sites_list",
+      "description": "List the Search Console properties the account can access"
+    },
+    {
+      "name": "gog_searchconsole_sites_get",
+      "description": "Get one Search Console property and your permission level"
+    },
+    {
+      "name": "gog_searchconsole_query",
+      "description": "Query search analytics (clicks, impressions, CTR, position) by dimension"
+    },
+    {
+      "name": "gog_searchconsole_inspect",
+      "description": "Inspect a URL's Google index status under a property"
+    },
+    {
+      "name": "gog_searchconsole_sitemaps_list",
+      "description": "List the sitemaps submitted for a property"
+    },
+    {
+      "name": "gog_searchconsole_sitemaps_get",
+      "description": "Get one submitted sitemap's status, errors and counts"
+    },
+    {
+      "name": "gog_searchconsole_sitemaps_submit",
+      "description": "Submit (or resubmit) a sitemap for a property"
+    },
+    {
+      "name": "gog_searchconsole_sitemaps_delete",
+      "description": "Remove a submitted sitemap from a property"
+    },
+    {
+      "name": "gog_searchconsole_run",
+      "description": "Run any gog searchconsole subcommand (escape hatch)"
     }
   ],
   "compatibility": {

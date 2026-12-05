@@ -44,9 +44,9 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 claude mcp add gogcli-searchconsole -- gogcli-mcp-searchconsole
 ```
 
-## Tools (8)
+## Tools (17)
 
-The auth tools. The re-auth tools (`gog_auth_add_url` → `gog_auth_add_complete`) default `services` to `searchconsole`.
+The auth tools plus the Search Console tools. The re-auth tools (`gog_auth_add_url` → `gog_auth_add_complete`) default `services` to `searchconsole`.
 
 | Tool | Description |
 |------|-------------|
@@ -58,6 +58,15 @@ The auth tools. The re-auth tools (`gog_auth_add_url` → `gog_auth_add_complete
 | `gog_auth_status` | Show gogcli auth configuration |
 | `gog_auth_services` | List Google services and OAuth scopes supported by gogcli |
 | `gog_auth_run` | Run any gog auth subcommand (escape hatch) |
+| `gog_searchconsole_sites_list` | List the Search Console properties the account can access |
+| `gog_searchconsole_sites_get` | Get one Search Console property and your permission level |
+| `gog_searchconsole_query` | Query search analytics (clicks, impressions, CTR, position) by dimension |
+| `gog_searchconsole_inspect` | Inspect a URL's Google index status under a property |
+| `gog_searchconsole_sitemaps_list` | List the sitemaps submitted for a property |
+| `gog_searchconsole_sitemaps_get` | Get one submitted sitemap's status, errors and counts |
+| `gog_searchconsole_sitemaps_submit` | Submit (or resubmit) a sitemap for a property |
+| `gog_searchconsole_sitemaps_delete` | Remove a submitted sitemap from a property |
+| `gog_searchconsole_run` | Run any gog searchconsole subcommand (escape hatch) |
 
 ## License
 
