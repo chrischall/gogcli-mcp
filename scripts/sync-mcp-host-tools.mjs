@@ -1,33 +1,27 @@
 #!/usr/bin/env node
-// Keep each hosted gogcli-mcp registration's `enabledTools` allowlist in step
-// with the tools its child actually serves.
+// Check that no hosted gogcli-mcp registration serves a `*_run` escape hatch,
+// and that none still narrows its tools with an allowlist.
 //
-// WHY THIS EXISTS. Every gog registration on mcp-host carries an allowlist
-// whose only job is to withhold the two `*_run` escape hatches — arbitrary
-// `gog` subcommand execution is not something a hosted connector should offer.
-// But mcp-host stores that as an ALLOWLIST of every other name, so the policy
-// "hide two tools" is written as "show these 53", and the inverted form is what
-// rots: ship a new tool and it is absent from a list nobody edited, so it is
-// unreachable over the connector while working fine on stdio.
+// THE POLICY. A hosted connector serves every tool except the
+// gog_<service>_run escape hatches, which forward arbitrary `gog` subcommands.
+// On mcp-host (>= 2.44.0) that is the deny list `disabledTools: ["*_run"]`
+// with no `enabledTools` allowlist, which is also what every package's
+// mint.yaml proposes (`tools.disable`, guarded by check-mint-tools.mjs).
 //
-// mcp-host no longer lets this rot SILENTLY. When an allowlisted
-// registration's child newly lists a tool, the host still withholds it (the
-// allowlist means what it says) but flags it: the registration shows
-// `newTools`, ranks under "Needs you" in the portal and apps, and a
-// `tools_awaiting_review` alert opens until the owner re-saves the allowlist.
-// What it cannot do is make the decision — the host sees an allowlist, not our
-// policy "everything except `*_run`". For these registrations that decision is
-// mechanical, so this script is the derived, no-clicks answer: it computes the
-// list and acknowledges what it reviewed in the same PUT.
+// WHY A CHECK STILL EXISTS. mint.yaml is a PROPOSAL: mcp-host never applies it
+// to an existing registration. The registrations used to carry an allowlist of
+// every tool but the hatches, which held each new tool back until someone
+// re-saved it; a registration created by hand, or one someone edited in the
+// portal, can drift back to that or to serving everything. This reports both,
+// and `--apply` writes the policy.
 //
-// The list is DERIVED, never authored: GET /registrations/{id}/tools returns
-// what the running child offers, unnarrowed by the allowlist, so the desired
-// value is that set minus the `*_run` names. Nothing here reads the repo, which
-// is what lets it run against whatever version each registration has actually
-// followed to rather than whatever this checkout happens to be.
+// A registration is judged on its CONFIG, which decides what the gateway
+// serves, so the child does not have to be up. GET /registrations/{id}/tools
+// (the child's unnarrowed menu) is read only to name what a drifted config
+// would expose or withhold; an unreachable child never blocks the verdict.
 //
 //   node scripts/sync-mcp-host-tools.mjs                   # report drift, exit 1 if any
-//   node scripts/sync-mcp-host-tools.mjs --apply           # PUT the corrected lists
+//   node scripts/sync-mcp-host-tools.mjs --apply           # write the policy where it drifted
 //   node scripts/sync-mcp-host-tools.mjs --if-configured   # the same check, but skip when
 //                                                          # there is no token (rides `npm test`)
 //
@@ -61,11 +55,15 @@ function unavailable(message) {
 if (!BASE || !TOKEN) unavailable('MCP_HOST_URL and MCP_HOST_ADMIN_TOKEN must both be set');
 
 /**
- * The escape hatches, and the whole of the policy this script enforces. A tool
- * matches on the `_run` SUFFIX so a future service's hatch is covered the day
- * it is registered rather than the day someone remembers this file.
+ * The escape hatches: matched on the `_run` SUFFIX, so a future service's hatch
+ * is covered the day it is registered. POLICY is the deny list that hides them.
  */
-const WITHHELD = /_run$/;
+const HATCH = /_run$/;
+const POLICY = ['*_run'];
+
+/** mcp-host's deny-list globs: exact names, or `*` matching any run of characters. */
+const globToRegExp = (glob) =>
+  new RegExp(`^${glob.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`);
 
 async function api(method, path, body) {
   const res = await fetch(`${BASE}${path}`, {
@@ -93,49 +91,41 @@ if (ours.length === 0) {
 }
 
 let drifted = 0;
-let failed = 0;
 
 for (const reg of ours) {
-  let served;
-  try {
-    // The child has to be up to answer this. A registration that cannot be
-    // reached is reported and skipped, never treated as "serves nothing" —
-    // that mistake would PUT an empty allowlist and take the connector down.
-    ({ tools: served } = await api('GET', `/api/v1/registrations/${reg.id}/tools`));
-  } catch (error) {
-    console.error(`${reg.slug}: could not read served tools — ${error.message}`);
-    failed++;
-    continue;
-  }
+  const enabled = reg.enabledTools ?? null;
+  const disabled = reg.disabledTools ?? [];
+  const problems = [];
+  if (enabled !== null) problems.push(`narrows with an allowlist of ${enabled.length} tools`);
+  if (!disabled.includes('*_run')) problems.push('disabledTools does not include "*_run"');
 
-  const all = served.map((t) => t.name);
-  const desired = all.filter((n) => !WITHHELD.test(n));
-  const current = reg.enabledTools ?? [];
-
-  const missing = desired.filter((n) => !current.includes(n));
-  const stale = current.filter((n) => !desired.includes(n));
-
-  if (missing.length === 0 && stale.length === 0) {
-    console.log(`${reg.slug}: ok (${desired.length} tools, ${all.length - desired.length} withheld)`);
+  if (problems.length === 0) {
+    console.log(`${reg.slug}: ok (all tools except *_run)`);
     continue;
   }
 
   drifted++;
-  console.log(`${reg.slug}: DRIFT — serves ${all.length}, allowlist has ${current.length}`);
-  if (missing.length) console.log(`  unreachable over the connector: ${missing.join(', ')}`);
-  if (stale.length) console.log(`  allowlisted but not served: ${stale.join(', ')}`);
+  console.log(`${reg.slug}: DRIFT — ${problems.join('; ')}`);
+  try {
+    const { tools } = await api('GET', `/api/v1/registrations/${reg.id}/tools`);
+    const deny = disabled.map(globToRegExp);
+    const served = (name) => (enabled === null || enabled.includes(name)) && !deny.some((re) => re.test(name));
+    const names = tools.map((t) => t.name);
+    const exposed = names.filter((n) => HATCH.test(n) && served(n));
+    const withheld = names.filter((n) => !HATCH.test(n) && !served(n));
+    if (exposed.length) console.log(`  serves escape hatches: ${exposed.join(', ')}`);
+    if (withheld.length) console.log(`  withholds: ${withheld.join(', ')}`);
+  } catch (error) {
+    // Only the detail is lost: the config above already decided the verdict.
+    console.log(`  (could not read the served tools: ${error.message})`);
+  }
 
   if (APPLY) {
-    // reviewedTools = the whole served menu we just judged (the `*_run` names
-    // included, deliberately kept off), so the host acknowledges exactly that.
-    await api('PUT', `/api/v1/registrations/${reg.id}`, { enabledTools: desired, reviewedTools: all });
-    console.log(`  -> updated to ${desired.length} tools`);
+    await api('PUT', `/api/v1/registrations/${reg.id}`, { enabledTools: null, disabledTools: POLICY });
+    console.log('  -> set to all tools except *_run');
   }
 }
 
-// A registration we could not read is not a registration we can vouch for, so
-// the strict form reports it as a failure rather than as a clean run.
-if (failed && !IF_CONFIGURED) process.exit(2);
 if (drifted && !APPLY) {
   console.log(`\n${drifted} registration(s) drifted. Re-run with --apply to fix.`);
   process.exit(1);

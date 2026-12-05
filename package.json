@@ -13,7 +13,7 @@
   },
   "scripts": {
     "build": "npm run build --workspaces",
-    "test": "node scripts/check-runner-gog-version.mjs && node scripts/sync-mcp-host-tools.mjs --if-configured && node scripts/run-tests.js",
+    "test": "node scripts/check-runner-gog-version.mjs && node scripts/check-mint-tools.mjs && node scripts/sync-mcp-host-tools.mjs --if-configured && node scripts/run-tests.js",
     "test:workspaces": "npm test --workspaces",
     "check:runner-gog-version": "node scripts/check-runner-gog-version.mjs",
     "check:mcp-host-tools": "node scripts/sync-mcp-host-tools.mjs",

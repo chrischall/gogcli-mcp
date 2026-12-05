@@ -118,3 +118,9 @@ egress:
     # The backup repository is a git remote the CALLER names (`backup init
     # --remote`), so its host cannot be listed here: a hosted install that
     # pushes must allow that host itself.
+tools:
+  # mcp-host's deny list (disabledTools): hide the gog_<service>_run escape
+  # hatches, which forward arbitrary gog subcommands, on a hosted connector.
+  # Every other tool is served, including tools a later release adds, so no
+  # allowlist has to be re-saved after each release.
+  disable: ["*_run"]

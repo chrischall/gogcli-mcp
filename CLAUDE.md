@@ -238,8 +238,8 @@ path. Only keys of the `uploads/<uuid>/<name>` shape are accepted
 - The signed DOWNLOAD URLs (`blob-urls.ts`, `blob-upload.ts`) predate mcp-utils'
   `BlobStore` and are a separate implementation of the same signing; not yet
   migrated.
-- A new hosted tool is withheld by each registration's `enabledTools` until
-  `npm run sync:mcp-host-tools` runs after the follow (see Hosted registrations).
+- A new hosted tool is served as soon as a registration follows the release:
+  the registrations hide only `*_run` (see Hosted registrations).
 
 Every gog response passes through `normalizeTimestamps` (`src/timestamps.ts`) on the `runOrDiagnose` seam, which rewrites allowlisted timestamp fields to ISO-8601 with an explicit offset and adds a `<field>Display` sibling. Both the key and the value shape must match before anything is rewritten — a name-only match would corrupt spreadsheet cell data. See [`docs/timestamps.md`](docs/timestamps.md).
 
@@ -295,7 +295,7 @@ This needed mcp-utils **0.23.0**: 0.22.0's `MEDIA_KEY` was anchored to a bare no
 
 `runner.ts` exports `MIN_GOG_VERSION` — the minimum gogcli (`gog`) binary version the wrapper's tools assume. It's the single source of truth (keep this section in sync). When a change starts relying on a newer `gog` flag/subcommand, bump `MIN_GOG_VERSION` and label the PR **`gogcli-bump`** so the requirement change surfaces in its own release-notes section (`.github/release.yml`). Current floor: **gog ≥ 0.48.2**. A bump must also move **the `tag:` in all twenty-three `packages/*/mint.yaml` `dependencies` blocks** — those pin the `gog` release a hosted install provisions, so leaving them behind hands the child a binary older than the floor its tools assume. `scripts/check-runner-gog-version.mjs` checks those against the floor and fails `npm test` on any pin below it, so a missed one is a red build.
 
-A third pin set lives outside this repo: the `dependencies` pin stored on each live mcp-host registration (an exact tag + asset + sha256). mcp-host re-pins it from the **new** version's `mint.yaml` whenever the package pin moves — the follow cron, update-all, or the portal's Upgrade button (chrischall/mcp-host#1140). So the `mint.yaml` bump above is what moves the six registrations below; nothing is run by hand. It fails closed: if the new `tag:` does not resolve (a typo, a release without the `gogcli_*_linux_amd64.tar.gz` asset), the registration stays on its old version and the cron retries nightly. Only that one log line says so, so check `mcp-host get <id>` after the follow when a bump matters.
+A third pin set lives outside this repo: the `dependencies` pin stored on each live mcp-host registration (an exact tag + asset + sha256). mcp-host re-pins it from the **new** version's `mint.yaml` whenever the package pin moves — the follow cron, update-all, or the portal's Upgrade button (chrischall/mcp-host#1140). So the `mint.yaml` bump above is what moves the nine registrations below; nothing is run by hand. It fails closed: if the new `tag:` does not resolve (a typo, a release without the `gogcli_*_linux_amd64.tar.gz` asset), the registration stays on its old version and the cron retries nightly. Only that one log line says so, so check `mcp-host get <id>` after the follow when a bump matters.
 
 To move a pin without a release (or before mcp-host#1140 is deployed):
 
@@ -311,9 +311,9 @@ The eleven service packages added for gog 0.48.2 (tasks, forms, keep, photos, yo
 sites, groups, admin, adsense, analytics) and the two top-level-command packages (backup, config) are NOT
 registered on mcp-host; that is a separate owner decision.
 
-Six sub-packages are registered on mcp-host as their own connectors —
-`gog-classroom`, `gog-docs`, `gog-drive`, `gog-gmail`, `gog-sheets`,
-`gog-slides` — each `--npm`, `--follow` and `--data-dir`, with the
+Nine sub-packages are registered on mcp-host as their own connectors —
+`gog-calendar`, `gog-classroom`, `gog-contacts`, `gog-docs`, `gog-drive`,
+`gog-gmail`, `gog-maps`, `gog-sheets`, `gog-slides` — each `--npm`, `--follow` and `--data-dir`, with the
 `openclaw/gogcli` dependency and the auth secrets. mcp-host installs `gog` onto
 the child's PATH, the child spawns it locally with `$HOME` on the persistent data
 dir, and `bootstrapGogAuth()` seeds gog's file keyring there from the secrets at
@@ -330,7 +330,7 @@ mcp-host register --slug gog-<service> --npm gogcli-mcp-<service> \
   --secret-env GOG_REFRESH_TOKEN=GOG_REFRESH_TOKEN \
   --secret-env GOG_ACCOUNT=GOG_ACCOUNT \
   --secret-env GOG_KEYRING_PASSWORD=GOG_KEYRING_PASSWORD \
-  --tools "$(node -e '…manifest minus *_run…')"
+  --disable-tools '*_run'
 ```
 
 The `--dep` tag is the current `MIN_GOG_VERSION` — see [Required gog version](#required-gog-version).
@@ -344,47 +344,46 @@ in the keyring on the data dir and survives restarts, because the bootstrap only
 re-imports when the *secret* changes; the next secret rotation then overrides
 it.
 
-**The `enabledTools` allowlist rots — no longer silently, but it still needs a
-decision.** Its whole job is to withhold the two `*_run` escape hatches —
-arbitrary `gog` subcommand execution is not something a hosted connector should
-offer — but mcp-host stores that as an allowlist of *every other name*. So "hide
-two tools" is written as "show these 53", and shipping a new tool leaves it
-absent from a list nobody edited: fine on stdio, withheld over the connector.
-`--follow` moves the version pin and carries `enabledTools` across untouched,
-and the daily mint check still lists `tools.enable` among its *deliberate*
-silences ("a narrowing; a registration that ignores it serves more, not less").
-But mcp-host itself now **flags** the new tool: it stays withheld, the
-registration shows `newTools` and ranks under "New tools" / "Needs you" in the
-web portal and the apps, and a `tools_awaiting_review` alert (push/email) opens
-until the owner re-saves the allowlist in the UI (the Admin picker, or Simple's
-"Turn them on" / "Keep them off"). What the host cannot do is make the call — it
-sees an allowlist, not our policy "everything except `*_run`" — and for these
-six registrations that call is mechanical.
+**Tools: everything except `*_run`.** A hosted connector must not offer the
+`gog_<service>_run` escape hatches (arbitrary `gog` subcommands), and should
+offer everything else. Every registration says that with mcp-host's deny list
+(>= 2.44.0): `disabledTools: ["*_run"]` and no `enabledTools` allowlist
+(`mcp-host set <id> --all-tools --disable-tools '*_run'`). A tool a later
+release adds is served as soon as the registration follows to it; a hatch a new
+service adds is hidden by the same glob. The registrations used to carry an
+allowlist of every tool but the hatches instead, which held each new tool back
+(flagged "Needs you" in the portal) until someone re-saved it after every
+release; that is what the deny list replaced on 2026-12-05.
 
-`scripts/sync-mcp-host-tools.mjs` is still the fastest correct answer. The list
-is **derived, never authored**: `GET /registrations/{id}/tools` returns what the
-running child serves, unnarrowed, so the correct allowlist is that set minus
-`*_run` — no one ticking boxes. It reads nothing from this checkout, which is
-what lets it judge whatever version each registration has actually followed to.
-`--apply` sends `reviewedTools` (the whole served menu it judged, `*_run`
-included) beside `enabledTools`, so the same PUT clears the host's flag.
+Every package's `mint.yaml` proposes the same policy as `tools.disable:
+["*_run"]`, and `scripts/check-mint-tools.mjs` (on `npm test`) fails if one
+does not, or proposes a `tools.enable` allowlist. The manifest is only a
+proposal: mcp-host never applies it to an existing registration, so a new
+registration still needs the `--disable-tools` above.
+
+`scripts/sync-mcp-host-tools.mjs` checks the live registrations against the
+policy. It judges each one on its config, so the child does not have to be up,
+and names the hatches a drifted config would serve or the tools it would
+withhold. `--apply` writes the policy (`enabledTools: null`, `disabledTools:
+["*_run"]`) where it drifted.
 
 ```sh
 npm run check:mcp-host-tools     # report drift, exit 1 if any
-npm run sync:mcp-host-tools      # PUT the corrected lists
+npm run sync:mcp-host-tools      # write the policy where it drifted
 ```
 
 It also rides `npm test` as `--if-configured`, which **skips** (exit 0) when
 `MCP_HOST_URL` / `MCP_HOST_ADMIN_TOKEN` are absent or the host is unreachable —
 this is the one check here that talks to a live deployment, so it must be a
 no-op in CI rather than a red build. Drift found by a check that *completed* is
-never downgraded. There is no schedule: run it yourself after a release has been
-followed.
+never downgraded.
 
-**Timing matters, and it is counter-intuitive.** Syncing at release time is a
-no-op — mcp-host is still pinned to the previous version and its child still
-serves the old tools. The follow cron moves the pin ~04:17Z daily, so the check
-is only meaningful *after* that has run and the child has restarted.
+**After a release, check the follow.** The follow cron moves each pin ~04:17Z
+daily, and a follow can leave two things behind: the gog `dependencies` pin, if
+it read the new version's `mint.yaml` before the CDN served it (re-pin with `set
+--dep`, above), and the prebuilt install (`artifact: missing` in `mcp-host
+list`; `mcp-host build <id>` queues it). `mcp-host status <id>` shows a child
+that refused a bad artifact.
 
 ## Tool placement
 
@@ -412,10 +411,10 @@ When adding a tool, ask: does a user opening the all-services base package want 
 6. Annotations: **every tool declares one — "unannotated" is not neutral**, and the answer is MEASURED rather than judged. `destructiveHint` defaults to TRUE in the spec, so leaving a tool unannotated (which this list used to tell you to do) publishes it as destructive, and a client that must raise the same alarm for `gog_gmail_drafts_forward` as for `gog_gmail_send` has told the reader nothing. **The oracle is `gogcli/safety-profiles/`**, whose two profiles classify gog's own subcommands: `readonly: true` → `readOnlyHint: true`; `readonly: false` + `agent-safe: true` → `destructiveHint: false`; `agent-safe: false` → `destructiveHint: true`. The middle bucket is RECOVERABILITY, not "only additive" — `drive rename`, `calendar move`, `sheets rename-tab` and `gmail drafts update` relocate or overwrite and are still `false`, because the question this field answers is *should the client stop and ask a human*, and "can this be undone" is the better test of that than "does it only append". Anything the profiles do not classify EXACTLY stays as it is: a PARENT entry never classifies its children (`sheets.links: true` is the read, not `sheets links set` — that shipped as a write marked read-only, #381), a service-root `false` is a blanket block rather than a verdict (`classroom: false`), and an existing `readOnlyHint: true` is never downgraded. Verify what you actually published by reading `tools/list` off the BUILT server — the source is easy to mis-grep, an annotation may come from a shared registrar, and a handler that reads before it writes must be classified by its most dangerous call, not its first.
 7. Gated deletes need `--force`: if the `gog` subcommand prompts for confirmation, append `--force` to the args — the runner always injects `--no-input`, so without it gog refuses (`refusing to delete … without --force (non-interactive)`). Not every delete is gated; confirm against a real `gog` (the mocked tests can't catch a missing `--force`). See [Gotchas](#gotchas).
 8. Add the new tool to the sub-package's `manifest.json`.
-9. After the release ships **and mcp-host has followed to it** (~04:17Z the next day), the
-   hosted registration shows the new tool as "New tools to review" — withheld from the
-   `enabledTools` allowlist until someone decides. Run `npm run sync:mcp-host-tools` (or
-   accept it in the mcp-host UI). See [Hosted registrations](#hosted-registrations-mcp-host).
+9. Nothing to do on mcp-host: once the release ships and a registration follows to it
+   (~04:17Z the next day), the new tool is served, because the registrations hide only
+   `*_run`. A new `*_run` hatch is hidden by the same glob. See
+   [Hosted registrations](#hosted-registrations-mcp-host).
 
 ## Auth & re-auth
 

@@ -114,3 +114,9 @@ egress:
     - googleapis.com
     # The Google Groups API endpoint gog calls.
     - cloudidentity.googleapis.com
+tools:
+  # mcp-host's deny list (disabledTools): hide the gog_<service>_run escape
+  # hatches, which forward arbitrary gog subcommands, on a hosted connector.
+  # Every other tool is served, including tools a later release adds, so no
+  # allowlist has to be re-saved after each release.
+  disable: ["*_run"]
