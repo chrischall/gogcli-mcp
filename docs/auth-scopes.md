@@ -43,6 +43,15 @@ Each package/connector now defaults `services` to only what it wraps
 | calendar | `calendar` (Meet tools need `meet` — request it explicitly) |
 | contacts | `contacts` |
 | classroom | `classroom` |
+| tasks | `tasks` |
+| forms | `forms` |
+| photos | `photos,photospicker` (uploads/album create also need `photoslibrary.appendonly` as `extraScopes`) |
+| youtube | `youtube` (comments and every write also need `youtube.force-ssl` as `extraScopes`) |
+| searchconsole | `searchconsole` |
+| sites | `sites` (the `drive` scope: new Sites are Drive files) |
+| analytics | `analytics` |
+| adsense | `adsense` (opt-in in gog: it is not part of `all`) |
+| keep, groups, admin | `people` — see "Service-account-only services" below |
 | **base (all-services)** | **`all`** (unchanged) |
 
 `services` is always overridable per call — widen when a niche tool needs more
@@ -55,21 +64,16 @@ unregistered scope for a service it doesn't touch.
 
 ## Scopes dropped from a per-service request (enable the API to use them via `all`)
 
-These are in `all` but are not requested by any package's least-privilege default; they're the
+These are in `all` but are not requested by any package's least-privilege default (Forms, Photos, YouTube, Search Console and Analytics used to be listed here; each now has its own package, above); they're the
 likely `invalid_scope` offenders. To use `services="all"` you must **enable each API** in the GCP
 project *and* register its scope on the OAuth consent screen:
 
 | Scope(s) | Enable this API |
 |---|---|
 | `adwords` | Google Ads API |
-| `analytics.readonly` | Google Analytics API |
 | `chat.memberships`, `chat.messages`, `chat.messages.reactions.create`, `chat.messages.reactions.readonly`, `chat.spaces`, `chat.users.readstate.readonly` | Google Chat API |
-| `forms.body`, `forms.responses.readonly` | Google Forms API |
 | `meetings.space.created`, `meetings.space.readonly`, `meetings.space.settings` | Google Meet API |
-| `photoslibrary.readonly.appcreateddata` | Photos Library API |
 | `script.deployments`, `script.processes`, `script.projects` | Apps Script API |
-| `webmasters` | Search Console API |
-| `youtube.readonly` | YouTube Data API v3 |
 
 Two of these now DO have tools, in the base all-services package only (gog ≥ 0.38.0):
 
@@ -90,6 +94,41 @@ Two of these now DO have tools, in the base all-services package only (gog ≥ 0
 > browser error page (or by inspecting enabled APIs in the console) — the connector never receives
 > it. The table lists the un-toolable scopes that are dropped by least-privilege regardless; the
 > actual offender(s) for this project are a subset.
+
+## Scopes and APIs for the service packages
+
+Each of these packages requests only its own service by default (table above). Enable the API in
+the OAuth client's GCP project, and register the scope on the consent screen, before re-authorizing,
+or Google rejects the whole request as `invalid_scope`:
+
+| Package | Scope(s) | Enable this API | Notes |
+|---|---|---|---|
+| forms | `forms.body`, `forms.responses.readonly` | Google Forms API | `gog_forms_watch_create` also needs a Pub/Sub topic the Forms service account can publish to |
+| youtube | `youtube.readonly` (+ `youtube.force-ssl` via `extraScopes`) | YouTube Data API v3 | reads fall back to gog's `youtube_api_key` config when no account is set |
+| photos | `photoslibrary.readonly.appcreateddata` (+ `photoslibrary.appendonly` via `extraScopes`), `photospicker.mediaitems.readonly` | Photos Library API, Photos Picker API | the Library API only sees media this app created; `photospicker` is opt-in in gog |
+| searchconsole | `webmasters` | Google Search Console API | |
+| analytics | `analytics.readonly` | Google Analytics Admin API, Google Analytics Data API | |
+| adsense | `adsense.readonly` | AdSense Management API | needs an AdSense account; opt-in (`--services adsense`) |
+| sites | `drive` | Google Drive API | no Sites API: new Sites are listed and read as Drive files |
+| tasks | `tasks` | Google Tasks API | |
+
+### Service-account-only services: keep, groups, admin
+
+gog refuses `keep`, `groups` and `admin` in `gog auth add --services`; they are Workspace-only and
+work through a **service account with domain-wide delegation**, configured once, outside the
+wrapper (`gog auth keep --key <sa.json> <email>` for Keep, `gog auth service-account set <email>
+--key <sa.json>` for Groups/Admin). The wrapper never takes a key path.
+
+| Package | Scope(s) the service account is delegated | Enable this API |
+|---|---|---|
+| keep | `keep` | Google Keep API |
+| groups | `cloud-identity.groups.readonly` | Cloud Identity API |
+| admin | `admin.directory.user`, `admin.directory.group`, `admin.directory.group.member` | Admin SDK API (Directory) — and the delegated user must be a Workspace admin |
+
+Their re-auth tools default `services` to **`people`** (just the `profile` scope), not to the
+service's own name: a `services` list gog filters down to nothing falls back to EVERY user scope
+(`internal/googleauth/service.go`), which is the `invalid_scope` trap this page is about. On a
+consumer `@gmail.com` account their tools fail with gog's Workspace-required/service-account error.
 
 ## Note on `include_granted_scopes`
 
