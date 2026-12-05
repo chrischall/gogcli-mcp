@@ -30,7 +30,7 @@ Google Analytics MCP server via [gogcli](https://github.com/openclaw/gogcli) —
 }
 ```
 
-## Tools (8)
+## Tools (11)
 
 | Tool | Description |
 |------|-------------|
@@ -42,3 +42,6 @@ Google Analytics MCP server via [gogcli](https://github.com/openclaw/gogcli) —
 | `gog_auth_status` | Show gogcli auth configuration |
 | `gog_auth_services` | List Google services and OAuth scopes supported by gogcli |
 | `gog_auth_run` | Run any gog auth subcommand (escape hatch) |
+| `gog_analytics_run` | Run any gog analytics subcommand not covered by the other tools |
+| `gog_analytics_accounts` | List GA4 account summaries and their properties |
+| `gog_analytics_report` | Run a GA4 report for a property over a date range (dimensions, metrics, row paging) |

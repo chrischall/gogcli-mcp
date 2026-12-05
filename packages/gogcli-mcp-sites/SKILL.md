@@ -30,7 +30,7 @@ Google Sites MCP server via [gogcli](https://github.com/openclaw/gogcli) — aut
 }
 ```
 
-## Tools (8)
+## Tools (13)
 
 | Tool | Description |
 |------|-------------|
@@ -42,3 +42,8 @@ Google Sites MCP server via [gogcli](https://github.com/openclaw/gogcli) — aut
 | `gog_auth_status` | Show gogcli auth configuration |
 | `gog_auth_services` | List Google services and OAuth scopes supported by gogcli |
 | `gog_auth_run` | Run any gog auth subcommand (escape hatch) |
+| `gog_sites_run` | Run any gog sites subcommand not covered by the other tools |
+| `gog_sites_list` | List the new Google Sites visible in Drive (shared drives included by default) |
+| `gog_sites_search` | Search Google Sites by text, or by a Drive query still limited to Sites |
+| `gog_sites_get` | Get a Google Site's Drive metadata, optionally with a Drive field mask |
+| `gog_sites_url` | Resolve the web URLs for one or more Google Sites |

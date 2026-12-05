@@ -114,6 +114,18 @@
     {
       "name": "gog_auth_run",
       "description": "Run any gog auth subcommand (escape hatch)"
+    },
+    {
+      "name": "gog_groups_run",
+      "description": "Run any gog groups subcommand not covered by the other tools"
+    },
+    {
+      "name": "gog_groups_list",
+      "description": "List the Google Groups you belong to (Workspace only)"
+    },
+    {
+      "name": "gog_groups_members",
+      "description": "List the members of a Google Group (Workspace only)"
     }
   ],
   "compatibility": {

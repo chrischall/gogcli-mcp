@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createTestHarness } from '@chrischall/mcp-utils/test';
-import { authToolsFor } from '../../gogcli-mcp/src/lib.js';
+import { authToolsFor, registerGroupsTools } from '../../gogcli-mcp/src/lib.js';
 import { registerExtraGroupsTools } from '../src/tools/groups-extra.js';
 
 describe('manifest.json', () => {
@@ -9,6 +9,7 @@ describe('manifest.json', () => {
     // The same registrar list src/index.ts hands to runMcp.
     const harness = await createTestHarness((server) => {
       authToolsFor('people')(server as never);
+      registerGroupsTools(server as never);
       registerExtraGroupsTools(server as never);
     });
     const names = (await harness.listTools()).map((t) => t.name);

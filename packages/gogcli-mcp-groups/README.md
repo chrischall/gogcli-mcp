@@ -48,9 +48,9 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 claude mcp add gogcli-groups -- gogcli-mcp-groups
 ```
 
-## Tools (8)
+## Tools (11)
 
-The auth tools. The re-auth tools (`gog_auth_add_url` → `gog_auth_add_complete`) default `services` to `people` (gog refuses `groups` there; Groups access comes from the service account).
+The auth tools, the `gog_groups_run` escape hatch, and two read-only Groups tools. The re-auth tools (`gog_auth_add_url` → `gog_auth_add_complete`) default `services` to `people` (gog refuses `groups` there; Groups access comes from the service account).
 
 | Tool | Description |
 |------|-------------|
@@ -62,6 +62,9 @@ The auth tools. The re-auth tools (`gog_auth_add_url` → `gog_auth_add_complete
 | `gog_auth_status` | Show gogcli auth configuration |
 | `gog_auth_services` | List Google services and OAuth scopes supported by gogcli |
 | `gog_auth_run` | Run any gog auth subcommand (escape hatch) |
+| `gog_groups_run` | Run any gog groups subcommand not covered by the other tools |
+| `gog_groups_list` | List the Google Groups you belong to (Workspace only) |
+| `gog_groups_members` | List the members of a Google Group (Workspace only) |
 
 ## License
 

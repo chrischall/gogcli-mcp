@@ -113,6 +113,26 @@
     {
       "name": "gog_auth_run",
       "description": "Run any gog auth subcommand (escape hatch)"
+    },
+    {
+      "name": "gog_sites_run",
+      "description": "Run any gog sites subcommand not covered by the other tools"
+    },
+    {
+      "name": "gog_sites_list",
+      "description": "List the new Google Sites visible in Drive (shared drives included by default)"
+    },
+    {
+      "name": "gog_sites_search",
+      "description": "Search Google Sites by text, or by a Drive query still limited to Sites"
+    },
+    {
+      "name": "gog_sites_get",
+      "description": "Get a Google Site's Drive metadata, optionally with a Drive field mask"
+    },
+    {
+      "name": "gog_sites_url",
+      "description": "Resolve the web URLs for one or more Google Sites"
     }
   ],
   "compatibility": {
