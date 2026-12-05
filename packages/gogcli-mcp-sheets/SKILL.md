@@ -5,7 +5,7 @@ description: Use when the user asks to read, write, format, or manage Google She
 
 # gogcli-mcp-sheets
 
-Extended Google Sheets MCP server via [gogcli](https://github.com/openclaw/gogcli) — 71 tools: 8 auth + 8 base Sheets + 55 extra dedicated Sheets tools.
+Extended Google Sheets MCP server via [gogcli](https://github.com/openclaw/gogcli) — 80 tools: 8 auth + 8 base Sheets + 64 extra dedicated Sheets tools.
 
 - **Source:** [github.com/chrischall/gogcli-mcp](https://github.com/chrischall/gogcli-mcp)
 
@@ -37,6 +37,8 @@ Extended Google Sheets MCP server via [gogcli](https://github.com/openclaw/gogcl
 | `gog_sheets_add_tab` | Add a new sheet tab |
 | `gog_sheets_delete_tab` | Delete a sheet tab |
 | `gog_sheets_rename_tab` | Rename a sheet tab |
+| `gog_sheets_duplicate_tab` | Duplicate a tab within the spreadsheet under a new name |
+| `gog_sheets_raw` | Dump the raw Sheets API response (Spreadsheets.Get) as lossless JSON |
 | `gog_sheets_copy` | Copy a sheet to another spreadsheet |
 | `gog_sheets_export` | Export as CSV, TSV, XLSX, PDF |
 | `gog_sheets_freeze` | Freeze rows and/or columns |

@@ -552,6 +552,58 @@
       "description": "Run any gog appscript subcommand not covered by the other tools"
     },
     {
+      "name": "gog_forms_get",
+      "description": "Get a Google Form: its title, settings and questions"
+    },
+    {
+      "name": "gog_forms_responses_list",
+      "description": "List the responses submitted to a Google Form"
+    },
+    {
+      "name": "gog_forms_responses_get",
+      "description": "Get one response submitted to a Google Form"
+    },
+    {
+      "name": "gog_forms_run",
+      "description": "Run any gog forms subcommand not covered by the other tools"
+    },
+    {
+      "name": "gog_keep_run",
+      "description": "Run any gog keep subcommand not covered by the other tools"
+    },
+    {
+      "name": "gog_photos_run",
+      "description": "Run any gog photos subcommand not covered by the other tools"
+    },
+    {
+      "name": "gog_youtube_run",
+      "description": "Run any gog youtube subcommand not covered by the other tools"
+    },
+    {
+      "name": "gog_searchconsole_run",
+      "description": "Run any gog searchconsole subcommand not covered by the other tools"
+    },
+    {
+      "name": "gog_sites_run",
+      "description": "Run any gog sites subcommand not covered by the other tools"
+    },
+    {
+      "name": "gog_groups_run",
+      "description": "Run any gog groups subcommand not covered by the other tools"
+    },
+    {
+      "name": "gog_admin_run",
+      "description": "Run any gog admin subcommand not covered by the other tools"
+    },
+    {
+      "name": "gog_adsense_run",
+      "description": "Run any gog adsense subcommand not covered by the other tools"
+    },
+    {
+      "name": "gog_analytics_run",
+      "description": "Run any gog analytics subcommand not covered by the other tools"
+    },
+    {
       "name": "gog_upload_slots",
       "description": "Get signed upload URLs so a hosted (remote) server can receive files you hold; pass the returned blobKeys to the tool that takes the file"
     }

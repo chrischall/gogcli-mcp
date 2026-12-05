@@ -186,11 +186,58 @@ export function flagValue(args: readonly string[], name: string): string | undef
   return undefined;
 }
 
+/**
+ * EVERY value forwarded for `--name` (both spellings), in argv order. gog
+ * (kong) takes the LAST value of a repeated flag, so `flagValue` — the first —
+ * is only safe for a presence check. A vet that refuses on a value asks
+ * whether ANY occurrence names it; a vet that permits on a value reads the
+ * last one (`lastFlagValue`).
+ */
+export function flagValues(args: readonly string[], name: string): string[] {
+  const flag = `--${name}`;
+  const values: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i]!;
+    if (a === flag) values.push(args[i + 1] ?? '');
+    else if (a.startsWith(`${flag}=`)) values.push(a.slice(flag.length + 1));
+  }
+  return values;
+}
+
+/** The value gog will act on for a repeated `--name`: the last one forwarded. */
+export function lastFlagValue(args: readonly string[], name: string): string | undefined {
+  return flagValues(args, name).at(-1);
+}
+
+const KONG_TRUE = new Set(['true', '1', 'yes']);
+
+/**
+ * True only when gog (kong) will read the bool `--flag` as TRUE: its LAST
+ * occurrence is bare or `=true|1|yes` (case-insensitive). For a vet that
+ * PERMITS when the flag is set — `hasTrueFlag` over-matches (`=0`, `=no`, an
+ * earlier occurrence), which is only safe in the refusing direction. Anything
+ * kong would read as false, or reject, is false here.
+ */
+export function lastBoolFlagIsTrue(args: readonly string[], flag: string): boolean {
+  const name = `--${flag}`;
+  let value = false;
+  for (const a of args) {
+    const lower = a.toLowerCase();
+    if (lower === name) value = true;
+    else if (lower.startsWith(`${name}=`)) value = KONG_TRUE.has(lower.slice(name.length + 1));
+  }
+  return value;
+}
+
 // gog's spellings of `comments create|reply` under drive and docs (`gog schema` 0.41.0).
 const COMMENT_ADD_WORDS = new Set(['create', 'add', 'new']);
 const COMMENT_REPLY_WORDS = new Set(['reply', 'respond']);
 
-/** True when a forwarded flag list asks for `--<flag>` (bare, or =anything but false). */
+/**
+ * True when a forwarded flag list asks for `--<flag>` (bare, or =anything but
+ * false) ANYWHERE. Over-matches on purpose: for refusing only. A vet that
+ * permits on a bool flag uses `lastBoolFlagIsTrue`.
+ */
 export function hasTrueFlag(args: readonly string[], flag: string): boolean {
   const name = `--${flag}`;
   return args.some((a) => {

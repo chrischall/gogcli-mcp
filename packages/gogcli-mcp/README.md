@@ -3,7 +3,7 @@
 > [!WARNING]
 > **AI-developed project.** This codebase was built and is actively maintained by [Claude Code](https://www.anthropic.com/claude). Review all code and tool permissions before use.
 
-Base [Model Context Protocol](https://modelcontextprotocol.io) server that gives Claude access to Google Workspace via [gogcli](https://github.com/openclaw/gogcli). Includes 116 tools across 13 services: Sheets, Docs, Gmail, Calendar, Drive, Slides, Classroom, Chat, Apps Script, Tasks, Contacts, the generic Discovery API escape hatch, and Auth — plus hosted file uploads.
+Base [Model Context Protocol](https://modelcontextprotocol.io) server that gives Claude access to Google Workspace via [gogcli](https://github.com/openclaw/gogcli). Includes 129 tools across 23 services: Sheets, Docs, Gmail, Calendar, Drive, Slides, Classroom, Chat, Apps Script, Tasks, Contacts, Forms, Keep, Photos, YouTube, Search Console, Sites, Groups, Admin, AdSense, Analytics, the generic Discovery API escape hatch, and Auth — plus hosted file uploads.
 
 For extended Sheets or Docs support, see [gogcli-mcp-sheets](https://www.npmjs.com/package/gogcli-mcp-sheets) and [gogcli-mcp-docs](https://www.npmjs.com/package/gogcli-mcp-docs).
 
@@ -46,7 +46,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 claude mcp add gogcli-mcp -- gogcli-mcp
 ```
 
-## Tools (116)
+## Tools (129)
 
 | Service | Tools | Includes |
 |---------|-------|----------|
@@ -61,6 +61,16 @@ claude mcp add gogcli-mcp -- gogcli-mcp
 | **Apps Script** | 8 | get, content, pull, create, deployments, versions, run-function, run |
 | **Tasks** | 7 | lists, list, get, add, done, delete, run |
 | **Contacts** | 5 | search, list, get, create, run |
+| **Forms** | 4 | get, responses list/get, run |
+| **Keep** | 1 | run |
+| **Photos** | 1 | run |
+| **YouTube** | 1 | run |
+| **Search Console** | 1 | run |
+| **Sites** | 1 | run |
+| **Groups** | 1 | run |
+| **Admin** | 1 | run |
+| **AdSense** | 1 | run |
+| **Analytics** | 1 | run |
 | **API** | 3 | list, describe, call |
 | **Auth** | 8 | list, status, health, services, add, add-url, add-complete, run |
 | **Upload** | 1 | slots — signed upload URLs so a hosted caller can hand over a file (see [Hosted file uploads](#hosted-file-uploads)) |

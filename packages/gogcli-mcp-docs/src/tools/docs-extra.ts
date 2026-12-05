@@ -1209,6 +1209,28 @@ export function registerExtraDocsTools(server: McpServer): void {
     return runOrDiagnose(args, { account });
   });
 
+  server.registerTool('gog_docs_insert_file_chip', {
+    description: 'Insert a native Google Docs Drive file smart chip (the interactive file-link chip) for a Drive file ID, at a character index or end-of-doc.',
+    // Unclassified by gog's safety profiles; mirrors gog_docs_insert_person.
+    annotations: { destructiveHint: true, openWorldHint: true },
+    inputSchema: z.object({
+      docId: z.string().describe('Doc ID (from the URL)'),
+      fileId: z.string().describe('Drive file ID to insert as a smart chip'),
+      index: z.number().int().optional().describe('Character index to insert at. Omit or use atEnd for end-of-doc.'),
+      atEnd: z.boolean().optional().describe('Insert at end-of-doc/tab (mutually exclusive with index)'),
+      tab: z.string().optional().describe('Target a specific tab by title or ID'),
+      batch: z.string().optional().describe('Append this mutation to a persisted batch (from gog_batch_begin) instead of applying it — nothing changes in the doc until gog_batch_end submits the batch.'),
+      account: accountParam,
+    }),
+  }, async ({ docId, fileId, index, atEnd, tab, batch, account }) => {
+    const args: GogArg[] = ['docs', 'insert-file-chip', pos(docId), `--file-id=${fileId}`];
+    if (index !== undefined) args.push(`--index=${index}`);
+    if (atEnd) args.push('--at-end');
+    if (tab) args.push(`--tab=${tab}`);
+    if (batch) args.push(`--batch=${batch}`);
+    return runOrDiagnose(args, { account });
+  });
+
   server.registerTool('gog_docs_insert_date_chip', {
     description: 'Insert a native Google Docs date smart chip, at a character index or end-of-doc.',
     annotations: { destructiveHint: true, openWorldHint: true },

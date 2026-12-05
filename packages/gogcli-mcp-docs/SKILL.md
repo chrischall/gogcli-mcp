@@ -5,7 +5,7 @@ description: Use when the user asks to read, write, edit, export, or comment on 
 
 # gogcli-mcp-docs
 
-Extended Google Docs MCP server via [gogcli](https://github.com/openclaw/gogcli) — 30 tools: auth + 7 base Docs + 18 extra dedicated Docs tools.
+Extended Google Docs MCP server via [gogcli](https://github.com/openclaw/gogcli) — 85 tools: 8 auth + 7 base Docs + 69 extra dedicated Docs tools + `gog_upload_slots`.
 
 - **Source:** [github.com/chrischall/gogcli-mcp](https://github.com/chrischall/gogcli-mcp)
 
@@ -41,6 +41,7 @@ Extended Google Docs MCP server via [gogcli](https://github.com/openclaw/gogcli)
 | `gog_docs_export` | Export as PDF, TXT, HTML, DOCX, RTF, ODT, or EPUB |
 | `gog_docs_format` | Apply character / paragraph formatting |
 | `gog_docs_insert` | Insert text at a specific position |
+| `gog_docs_insert_file_chip` | Insert a native Drive file smart chip for a Drive file ID |
 | `gog_docs_list_tabs` | List all document tabs |
 | `gog_docs_read` | Read doc as plain text or raw JSON |
 | `gog_docs_sed` | Stream-edit with sed-like regex |
@@ -53,7 +54,7 @@ Extended Google Docs MCP server via [gogcli](https://github.com/openclaw/gogcli)
 | `gog_docs_comments_resolve` | Resolve a comment |
 | `gog_docs_comments_delete` | Delete a comment |
 
-Plus 5 auth tools and 7 base Docs tools.
+Plus the remaining extra tools (see `manifest.json`), 8 auth tools, 7 base Docs tools and `gog_upload_slots`.
 
 ### `gog_docs_append` with `markdown: true` — known limitations
 

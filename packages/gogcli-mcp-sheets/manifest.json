@@ -161,6 +161,14 @@
       "description": "Rename a sheet tab."
     },
     {
+      "name": "gog_sheets_duplicate_tab",
+      "description": "Duplicate a tab within a spreadsheet under a new name."
+    },
+    {
+      "name": "gog_sheets_raw",
+      "description": "Dump the raw Sheets API response (Spreadsheets.Get) as lossless JSON."
+    },
+    {
       "name": "gog_sheets_copy",
       "description": "Copy a spreadsheet to a new spreadsheet with the given title."
     },

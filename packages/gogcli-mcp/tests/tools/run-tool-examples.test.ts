@@ -14,6 +14,16 @@ import { registerGmailTools } from '../../src/tools/gmail.js';
 import { registerSheetsTools } from '../../src/tools/sheets.js';
 import { registerSlidesTools } from '../../src/tools/slides.js';
 import { registerTasksTools } from '../../src/tools/tasks.js';
+import { registerAdminTools } from '../../src/tools/admin.js';
+import { registerAdsenseTools } from '../../src/tools/adsense.js';
+import { registerAnalyticsTools } from '../../src/tools/analytics.js';
+import { registerFormsTools } from '../../src/tools/forms.js';
+import { registerGroupsTools } from '../../src/tools/groups.js';
+import { registerKeepTools } from '../../src/tools/keep.js';
+import { registerPhotosTools } from '../../src/tools/photos.js';
+import { registerSearchconsoleTools } from '../../src/tools/searchconsole.js';
+import { registerSitesTools } from '../../src/tools/sites.js';
+import { registerYoutubeTools } from '../../src/tools/youtube.js';
 
 // A gog_<service>_run description that suggests a subcommand the tool itself
 // refuses sends the model straight into an error (#391: drive "upload" and
@@ -63,6 +73,16 @@ describe('registerRunTool examples', () => {
     registerSheetsTools,
     registerSlidesTools,
     registerTasksTools,
+    registerAdminTools,
+    registerAdsenseTools,
+    registerAnalyticsTools,
+    registerFormsTools,
+    registerGroupsTools,
+    registerKeepTools,
+    registerPhotosTools,
+    registerSearchconsoleTools,
+    registerSitesTools,
+    registerYoutubeTools,
   ])('%o registers with only runnable run-tool examples', (register) => {
     expect(() => (register as (s: McpServer) => void)(fakeServer())).not.toThrow();
   });

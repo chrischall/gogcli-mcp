@@ -1,0 +1,24 @@
+{
+  "name": "gogcli-mcp-groups",
+  "displayName": "gogcli (Groups)",
+  "version": "4.12.0",
+  "description": "Google Groups for Claude via gogcli — auth + Google Groups and their members via the Cloud Identity API (Workspace only)",
+  "author": {
+    "name": "Chris Hall",
+    "email": "chris.c.hall@gmail.com"
+  },
+  "homepage": "https://github.com/chrischall/gogcli-mcp/tree/main/packages/gogcli-mcp-groups",
+  "repository": "https://github.com/chrischall/gogcli-mcp",
+  "license": "MIT",
+  "keywords": [
+    "google",
+    "groups",
+    "cloud-identity",
+    "workspace",
+    "members",
+    "gogcli",
+    "gog"
+  ],
+  "skills": ".",
+  "mcpServers": "./.mcp.json"
+}

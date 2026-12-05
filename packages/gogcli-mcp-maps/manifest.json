@@ -4,7 +4,7 @@
   "name": "gogcli-mcp-maps",
   "display_name": "gogcli (Maps)",
   "version": "4.12.0",
-  "description": "Trip mapping for Claude via gogcli — Google Places and Geocoding through gog maps, and trip stops as pins on a map (Google Maps shortlist links, KML/CSV in Drive for My Maps)",
+  "description": "Trip mapping for Claude via gogcli — Google Places, Geocoding, travel time and distance through gog maps, and trip stops as pins on a map (Google Maps shortlist links, KML/CSV in Drive for My Maps)",
   "author": {
     "name": "Chris Hall",
     "email": "chris.c.hall@gmail.com",
@@ -127,6 +127,18 @@
     {
       "name": "gog_places_details",
       "description": "One place id: name, address, Maps link, lat/lng (via gog maps)"
+    },
+    {
+      "name": "gog_maps_directions",
+      "description": "Travel options between two places: routes with distance and travel time per leg (legacy Directions API, not cached)"
+    },
+    {
+      "name": "gog_maps_distance",
+      "description": "Distance and travel time for every origin × destination pair, up to 100 (legacy Distance Matrix API, not cached)"
+    },
+    {
+      "name": "gog_maps_reverse_geocode",
+      "description": "The addresses and place ids at a lat/lng point (Geocoding API, not cached)"
     },
     {
       "name": "gog_trip_map",

@@ -14,10 +14,27 @@ A monorepo of [Model Context Protocol](https://modelcontextprotocol.io) servers 
 
 | Package | Tools | Description |
 |---------|-------|-------------|
-| [gogcli-mcp](packages/gogcli-mcp) | 52 | All services — Sheets, Docs, Gmail, Calendar, Drive, Tasks, Contacts, Auth |
-| [gogcli-mcp-sheets](packages/gogcli-mcp-sheets) | 35 | Auth + full Sheets (base + 22 extra: tabs, formatting, named ranges, etc.) |
-| [gogcli-mcp-docs](packages/gogcli-mcp-docs) | 26 | Auth + full Docs (base + 14 extra: insert, export, sed, comments, etc.) |
-| [gogcli-mcp-maps](packages/gogcli-mcp-maps) | 12 | Auth + Google Places lookups and trip stops as pins on a map (KML/CSV in Drive for My Maps) |
+| [gogcli-mcp](packages/gogcli-mcp) | 129 | All services — common subset of Sheets, Docs, Gmail, Calendar, Drive, Slides, Classroom, Tasks, Contacts, Chat, Forms, Apps Script, plus a `gog_<service>_run` escape hatch per service (incl. Keep, Photos, YouTube, Search Console, Sites, Groups, Admin, AdSense, Analytics) |
+| [gogcli-mcp-sheets](packages/gogcli-mcp-sheets) | 80 | Auth + full Sheets (tabs, formatting, named ranges, tables, charts, data sources, …) |
+| [gogcli-mcp-docs](packages/gogcli-mcp-docs) | 85 | Auth + full Docs (insert, export, sed, comments, tables, tabs, headers, batches, …) |
+| [gogcli-mcp-drive](packages/gogcli-mcp-drive) | 51 | Auth + full Drive (upload/download, permissions, comments, revisions, shared drives, labels) |
+| [gogcli-mcp-slides](packages/gogcli-mcp-slides) | 57 | Auth + full Slides (authoring, tables, elements, templates, thumbnails) |
+| [gogcli-mcp-classroom](packages/gogcli-mcp-classroom) | 52 | Auth + full Classroom (courses, rosters, coursework, submissions, announcements, topics) |
+| [gogcli-mcp-gmail](packages/gogcli-mcp-gmail) | 63 | Auth + full Gmail (threads, labels, drafts, attachments, filters, send-as, bulk operations) |
+| [gogcli-mcp-contacts](packages/gogcli-mcp-contacts) | 31 | Auth + Contacts and the People API (Workspace directory search) |
+| [gogcli-mcp-calendar](packages/gogcli-mcp-calendar) | 47 | Auth + Calendar (events, focus time, working location, propose-time, conflicts) + Meet spaces |
+| [gogcli-mcp-maps](packages/gogcli-mcp-maps) | 15 | Auth + Google Places lookups and trip stops as pins on a map (KML/CSV in Drive for My Maps) |
+| [gogcli-mcp-tasks](packages/gogcli-mcp-tasks) | 20 | Auth + Google Tasks (task lists and tasks: add, update, complete, move, clear) |
+| [gogcli-mcp-forms](packages/gogcli-mcp-forms) | 23 | Auth + Google Forms (forms, questions, publishing, responses, response watches) |
+| [gogcli-mcp-keep](packages/gogcli-mcp-keep) | 15 | Auth + Google Keep notes and attachments (Workspace only, service account with domain-wide delegation) |
+| [gogcli-mcp-photos](packages/gogcli-mcp-photos) | 23 | Auth + Google Photos (app-created media and albums, uploads, the Photos Picker) |
+| [gogcli-mcp-youtube](packages/gogcli-mcp-youtube) | 23 | Auth + YouTube Data API (videos, channels, playlists, comments, subscriptions, search) |
+| [gogcli-mcp-searchconsole](packages/gogcli-mcp-searchconsole) | 17 | Auth + Search Console (sites, search analytics queries, sitemaps, URL inspection) |
+| [gogcli-mcp-sites](packages/gogcli-mcp-sites) | 13 | Auth + new Google Sites, listed and read as Drive files |
+| [gogcli-mcp-groups](packages/gogcli-mcp-groups) | 11 | Auth + Google Groups and their members via the Cloud Identity API (Workspace only) |
+| [gogcli-mcp-admin](packages/gogcli-mcp-admin) | 23 | Auth + Workspace Admin directory (users, groups, group members, org units; Workspace admin only) |
+| [gogcli-mcp-adsense](packages/gogcli-mcp-adsense) | 34 | Auth + read-only AdSense (accounts, ad units, channels, payments, reports) |
+| [gogcli-mcp-analytics](packages/gogcli-mcp-analytics) | 11 | Auth + read-only GA4 (account summaries and reports) |
 
 Each package is a **standalone** MCP server. Install whichever one fits your needs — you don't need to install more than one.
 
@@ -120,7 +137,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 }
 ```
 
-Replace `gogcli-mcp` with `gogcli-mcp-sheets` or `gogcli-mcp-docs` for extended packages.
+Replace `gogcli-mcp` with any `gogcli-mcp-<service>` package from the table above (for example `gogcli-mcp-sheets` or `gogcli-mcp-tasks`) for an extended package.
 
 ### Claude Code
 

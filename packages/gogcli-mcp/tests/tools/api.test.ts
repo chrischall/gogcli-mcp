@@ -105,6 +105,12 @@ describe('gog_api_call description vs DISPATCH_API_BLOCKED', () => {
     expect(description).toContain('spaces.members.create');
     expect(description).toContain('scripts.run');
     expect(description).toContain('settings.updateVacation');
+    // The services added for "wrap every gog command".
+    for (const name of ['forms.setPublishSettings', 'forms.watches.create', 'playlists.delete', 'playlists.insert',
+      'notes.delete', 'users.insert', 'users.delete', 'users.update', 'users.patch', 'members.insert', 'members.delete']) {
+      expect(description).toContain(name);
+    }
+    for (const label of ['Forms ', 'YouTube ', 'Keep ', 'Admin ']) expect(description).toContain(label);
   });
 });
 

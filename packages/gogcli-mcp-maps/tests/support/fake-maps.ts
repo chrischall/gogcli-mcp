@@ -30,6 +30,12 @@ export interface MapsFixtures {
   search?: Record<string, GogPlaceJson | null>;
   details?: Record<string, GogPlaceJson | null>;
   geocode?: Record<string, GeocodeJson[]>;
+  /** What `gog maps directions` prints under `directions` (passed through untouched). */
+  directions?: unknown;
+  /** What `gog maps distance` prints under `distanceMatrix`. */
+  distance?: unknown;
+  /** What `gog maps reverse-geocode` prints under `geocode`. */
+  reverse?: unknown;
   /** Return stderr to fail this argv with exit 1. */
   fail?: (argv: string[]) => string | undefined;
 }
@@ -63,6 +69,15 @@ export function mapsAnswer(argv: string[], fx: MapsFixtures): Reply | undefined 
       code: 0,
       stdout: JSON.stringify({ geocode: results?.length ? { status: 'OK', results } : { status: 'ZERO_RESULTS' } }),
     };
+  }
+  if (cmd === 'maps directions') {
+    return { code: 0, stdout: JSON.stringify({ directions: fx.directions ?? { status: 'ZERO_RESULTS', routes: [] } }) };
+  }
+  if (cmd === 'maps distance') {
+    return { code: 0, stdout: JSON.stringify({ distanceMatrix: fx.distance ?? { status: 'OK', rows: [] } }) };
+  }
+  if (cmd === 'maps reverse-geocode') {
+    return { code: 0, stdout: JSON.stringify({ geocode: fx.reverse ?? { status: 'ZERO_RESULTS' } }) };
   }
   return undefined;
 }

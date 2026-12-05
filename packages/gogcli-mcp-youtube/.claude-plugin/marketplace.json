@@ -1,0 +1,37 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "gogcli-mcp-youtube",
+  "owner": {
+    "name": "Chris Hall",
+    "email": "chris.c.hall@gmail.com"
+  },
+  "metadata": {
+    "description": "YouTube for Claude via gogcli — auth + videos, channels, playlists, comments, subscriptions and search (YouTube Data API v3)",
+    "version": "4.12.0"
+  },
+  "plugins": [
+    {
+      "name": "gogcli-mcp-youtube",
+      "displayName": "gogcli (YouTube)",
+      "source": "./",
+      "description": "YouTube for Claude via gogcli — auth + videos, channels, playlists, comments, subscriptions and search (YouTube Data API v3)",
+      "version": "4.12.0",
+      "author": {
+        "name": "Chris Hall"
+      },
+      "homepage": "https://github.com/chrischall/gogcli-mcp/tree/main/packages/gogcli-mcp-youtube",
+      "repository": "https://github.com/chrischall/gogcli-mcp",
+      "license": "MIT",
+      "keywords": [
+        "google",
+        "youtube",
+        "videos",
+        "playlists",
+        "channels",
+        "gogcli",
+        "gog"
+      ],
+      "category": "productivity"
+    }
+  ]
+}

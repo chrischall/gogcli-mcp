@@ -1,0 +1,233 @@
+{
+  "$schema": "https://raw.githubusercontent.com/anthropics/dxt/main/dist/mcpb-manifest.schema.json",
+  "manifest_version": "0.3",
+  "name": "gogcli-mcp-adsense",
+  "display_name": "gogcli (AdSense)",
+  "version": "4.12.0",
+  "description": "Google AdSense for Claude via gogcli — auth + read-only AdSense accounts, ad units, channels, payments and reports",
+  "author": {
+    "name": "Chris Hall",
+    "email": "chris.c.hall@gmail.com",
+    "url": "https://github.com/chrischall"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chrischall/gogcli-mcp"
+  },
+  "homepage": "https://github.com/chrischall/gogcli-mcp",
+  "support": "https://github.com/chrischall/gogcli-mcp/issues",
+  "license": "MIT",
+  "keywords": [
+    "google",
+    "adsense",
+    "ads",
+    "reports",
+    "payments",
+    "gogcli",
+    "gog"
+  ],
+  "server": {
+    "type": "node",
+    "entry_point": "dist/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/dist/index.js"
+      ],
+      "env": {
+        "GOG_ACCOUNT": "${user_config.gog_account}",
+        "GOG_PATH": "${user_config.gog_path}",
+        "GOG_FILE_ROOTS": "${user_config.gog_file_roots}",
+        "DISPLAY_TZ": "${user_config.display_tz}",
+        "GOG_READONLY": "${user_config.gog_readonly}",
+        "GOG_TIMEZONE": "${user_config.gog_timezone}"
+      }
+    }
+  },
+  "user_config": {
+    "gog_account": {
+      "type": "string",
+      "title": "Google Account",
+      "description": "Default Google account email (optional — uses gogcli's configured default if omitted)",
+      "required": false
+    },
+    "gog_path": {
+      "type": "string",
+      "title": "gog Executable Path",
+      "description": "Path to the gog executable (optional — defaults to 'gog' on your PATH)",
+      "required": false
+    },
+    "gog_file_roots": {
+      "type": "string",
+      "title": "Allowed file directories",
+      "description": "Directories tools may read files from (attachments, uploads) or write files to (exports, downloads), separated by ':' (';' on Windows). Optional — defaults to ~/gogcli-mcp-files",
+      "required": false
+    },
+    "display_tz": {
+      "type": "string",
+      "title": "Display time zone",
+      "description": "zone for *Display fields and for interpreting naive gog values; defaults to America/New_York",
+      "required": false
+    },
+    "gog_readonly": {
+      "type": "string",
+      "title": "Read-only mode",
+      "description": "block all mutating gog API requests (injects gog's --readonly); set to 0/false/no/off (or unset) to allow writes",
+      "required": false
+    },
+    "gog_timezone": {
+      "type": "string",
+      "title": "gog time zone",
+      "description": "zone gog formats naive dates in; unset, runner.ts hands gog DISPLAY_TZ so the two cannot diverge",
+      "required": false
+    }
+  },
+  "tools": [
+    {
+      "name": "gog_auth_add",
+      "description": "Authorize a Google account via browser-based OAuth"
+    },
+    {
+      "name": "gog_auth_health",
+      "description": "Live per-account token health: validity, age, and pre-expiry warnings (detects invalid_grant)"
+    },
+    {
+      "name": "gog_auth_add_url",
+      "description": "Begin remote/headless OAuth (step 1): return a sign-in URL to open in any browser"
+    },
+    {
+      "name": "gog_auth_add_complete",
+      "description": "Complete remote/headless OAuth (step 2): exchange the pasted redirect URL and store the token"
+    },
+    {
+      "name": "gog_auth_list",
+      "description": "List all Google accounts stored in gogcli"
+    },
+    {
+      "name": "gog_auth_status",
+      "description": "Show gogcli auth configuration"
+    },
+    {
+      "name": "gog_auth_services",
+      "description": "List Google services and OAuth scopes supported by gogcli"
+    },
+    {
+      "name": "gog_auth_run",
+      "description": "Run any gog auth subcommand (escape hatch)"
+    },
+    {
+      "name": "gog_adsense_run",
+      "description": "Run any gog adsense subcommand (escape hatch)"
+    },
+    {
+      "name": "gog_adsense_accounts_list",
+      "description": "List the AdSense accounts the signed-in user can access"
+    },
+    {
+      "name": "gog_adsense_accounts_get",
+      "description": "Get one AdSense account (display name, time zone, state, creation time)"
+    },
+    {
+      "name": "gog_adsense_accounts_children",
+      "description": "List the child accounts of an AdSense manager (multiple customer management) account"
+    },
+    {
+      "name": "gog_adsense_adclients_list",
+      "description": "List the ad clients (product-level containers such as AFC, ca-pub-…) of an AdSense account"
+    },
+    {
+      "name": "gog_adsense_adclients_get",
+      "description": "Get one AdSense ad client by resource name"
+    },
+    {
+      "name": "gog_adsense_adclients_adcode",
+      "description": "Get the auto-ads site-level ad code (the site-wide script snippet) for an AdSense ad client"
+    },
+    {
+      "name": "gog_adsense_adunits_list",
+      "description": "List the ad units of an AdSense ad client"
+    },
+    {
+      "name": "gog_adsense_adunits_get",
+      "description": "Get one AdSense ad unit (display name, state, content ad settings)"
+    },
+    {
+      "name": "gog_adsense_adunits_adcode",
+      "description": "Get the embeddable ad code (HTML snippet) for one AdSense ad unit"
+    },
+    {
+      "name": "gog_adsense_adunits_linked_custom_channels",
+      "description": "List the custom channels an AdSense ad unit belongs to"
+    },
+    {
+      "name": "gog_adsense_customchannels_list",
+      "description": "List the custom channels (ad unit groupings used for reporting) of an AdSense ad client"
+    },
+    {
+      "name": "gog_adsense_customchannels_get",
+      "description": "Get one AdSense custom channel by resource name"
+    },
+    {
+      "name": "gog_adsense_customchannels_linked_adunits",
+      "description": "List the ad units in an AdSense custom channel"
+    },
+    {
+      "name": "gog_adsense_payments_list",
+      "description": "List an AdSense account's payments: past payouts and the current unpaid earnings balance"
+    },
+    {
+      "name": "gog_adsense_policyissues_list",
+      "description": "List the policy issues (violations that restrict or disable ad serving) on an AdSense account"
+    },
+    {
+      "name": "gog_adsense_policyissues_get",
+      "description": "Get one AdSense policy issue: the affected site/page, the action taken and the deadline to fix it"
+    },
+    {
+      "name": "gog_adsense_reports_saved_list",
+      "description": "List the saved reports defined in an AdSense account (run one with gog_adsense_reports_saved_query)"
+    },
+    {
+      "name": "gog_adsense_reports_saved_get",
+      "description": "Get a saved AdSense report's metadata (title and resource name)"
+    },
+    {
+      "name": "gog_adsense_sites_list",
+      "description": "List the sites added to an AdSense account, with their approval state"
+    },
+    {
+      "name": "gog_adsense_sites_get",
+      "description": "Get one AdSense site (domain, approval state, auto-ads setting)"
+    },
+    {
+      "name": "gog_adsense_urlchannels_list",
+      "description": "List the URL channels (URL-pattern groupings used for reporting) of an AdSense ad client"
+    },
+    {
+      "name": "gog_adsense_urlchannels_get",
+      "description": "Get one AdSense URL channel by resource name"
+    },
+    {
+      "name": "gog_adsense_alerts_list",
+      "description": "List an AdSense account's alerts (account-level warnings such as payment holds or site issues)"
+    },
+    {
+      "name": "gog_adsense_reports_query",
+      "description": "Run an ad-hoc AdSense report for an account"
+    },
+    {
+      "name": "gog_adsense_reports_saved_query",
+      "description": "Run a saved AdSense report (see gog_adsense_reports_saved_list) over a date range"
+    }
+  ],
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "linux",
+      "win32"
+    ],
+    "runtimes": {
+      "node": ">=22.0.0"
+    }
+  }
+}

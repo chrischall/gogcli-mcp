@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "gogcli-adsense": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "gogcli-mcp-adsense"
+      ],
+      "env": {
+        "GOG_ACCOUNT": "${GOG_ACCOUNT}",
+        "GOG_PATH": "${GOG_PATH}"
+      }
+    }
+  }
+}

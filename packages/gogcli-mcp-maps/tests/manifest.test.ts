@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createTestHarness } from '@chrischall/mcp-utils/test';
 import { authToolsFor } from '../../gogcli-mcp/src/lib.js';
 import { placesTools } from '../src/tools/places.js';
+import { routesTools } from '../src/tools/routes.js';
 import { tripTools } from '../src/tools/trip.js';
 
 describe('manifest.json', () => {
@@ -10,6 +11,7 @@ describe('manifest.json', () => {
     const harness = await createTestHarness((server) => {
       authToolsFor('drive')(server as never);
       placesTools()(server);
+      routesTools()(server);
       tripTools()(server);
     });
     const names = (await harness.listTools()).map((t) => t.name);

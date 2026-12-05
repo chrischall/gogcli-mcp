@@ -17,6 +17,9 @@
 //   roots, whether it is attached (`--out=x`) or the next token (`--out x`).
 // - the short spellings `-o` / `-f` are refused, since a cluster (`-yf x`,
 //   `-o/etc/x`) hides the value; the long form is confined instead.
+// - per-service path flags too: keep's `--service-account` (a key JSON), and
+//   searchconsole's `--request`, which is inline JSON (passes) or a file
+//   (`@path` or a bare path, confined; stdin `-` refused).
 // - flags that make gog RUN a local program (`--on-change`, `--on-new`,
 //   `--mmdc`) are refused: a model-chosen shell command is a strictly worse
 //   primitive than a path.
@@ -31,6 +34,7 @@ const POSITIONAL_PATH_SUBCOMMANDS: Readonly<Record<string, Readonly<Record<strin
   appscript: { pull: 'gog_appscript_pull' },
   drive: { upload: 'gog_drive_upload', sync: 'gog_drive_sync_push' },
   gmail: { import: 'gog_gmail_import' },
+  photos: { upload: 'gog_photos_upload', up: 'gog_photos_upload' },
   slides: {
     'add-slide': 'gog_slides_add_slide',
     'insert-image': 'gog_slides_insert_image',
@@ -44,6 +48,20 @@ const PATH_FLAGS = new Set(['out', 'output', 'out-dir', 'output-dir', 'dir', 'wo
 /** Per service: flags that look like paths but carry Drive file IDs. */
 const ID_FLAGS: Readonly<Record<string, ReadonlySet<string>>> = {
   drive: new Set(['file', 'filter-file']),
+};
+
+/** Per service: extra flags whose value is a local path (keep's service-account key JSON). */
+const SERVICE_PATH_FLAGS: Readonly<Record<string, ReadonlySet<string>>> = {
+  keep: new Set(['service-account']),
+};
+
+/**
+ * Per service: flags that take inline JSON OR a local file. `searchconsole
+ * query --request` reads `@file`, `-` (stdin) or a bare path, and parses a
+ * value starting with `{` or `[` as the request itself.
+ */
+const JSON_OR_PATH_FLAGS: Readonly<Record<string, ReadonlySet<string>>> = {
+  searchconsole: new Set(['request']),
 };
 
 /**
@@ -60,7 +78,17 @@ const LONG_FLAG = /^--([A-Za-z0-9][A-Za-z0-9-]*)(?:=([\s\S]*))?$/;
 
 function isPathFlag(service: string, name: string): boolean {
   if (ID_FLAGS[service]?.has(name)) return false;
-  return PATH_FLAGS.has(name) || name.endsWith('-file');
+  return PATH_FLAGS.has(name) || name.endsWith('-file') || SERVICE_PATH_FLAGS[service]?.has(name) === true;
+}
+
+/** Confine a JSON-or-path value: inline JSON passes, stdin is refused, a path (with or without `@`) is confined. */
+function confineJsonOrPath(flag: string, value: string): void {
+  if (value.startsWith('{') || value.startsWith('[')) return;
+  const path = value.startsWith('@') ? value.slice(1) : value;
+  if (path === '-') {
+    throw new Error(`${flag}=${value} reads the request from stdin, which this server never provides. Pass the JSON inline or as a file inside GOG_FILE_ROOTS.`);
+  }
+  confinePath(path, flag);
 }
 
 function confineFlagValue(flag: string, value: string): void {
@@ -105,12 +133,17 @@ export function assertRunPathsConfined(service: string, subcommand: string, args
       throw new Error(`The flag --${name} is not allowed here: it runs a local program chosen by the caller.`);
     }
     const isJson = name.endsWith('-json');
-    if (!isJson && !isPathFlag(service, name)) continue;
+    const isJsonOrPath = JSON_OR_PATH_FLAGS[service]?.has(name) === true;
+    if (!isJson && !isJsonOrPath && !isPathFlag(service, name)) continue;
     let value = match[2];
     if (value === undefined) {
       value = args[i + 1];
       if (value === undefined) continue;
       i++;
+    }
+    if (isJsonOrPath) {
+      confineJsonOrPath(`--${name}`, value);
+      continue;
     }
     if (isJson) {
       // Inline JSON passes; `@path` reads a file, `@-` reads stdin.
