@@ -105,8 +105,8 @@ describe('package docs', () => {
     expect(read('../SKILL.md')).toMatch(/shortlist/i);
   });
 
-  it('mint.yaml pins gog v0.48.0, the release whose `gog maps` the tools use', () => {
-    expect(read('../mint.yaml')).toMatch(/^\s+tag: v0\.48\.0$/m);
+  it('mint.yaml pins gog v0.48.2 (`gog maps` arrived in 0.48.0)', () => {
+    expect(read('../mint.yaml')).toMatch(/^\s+tag: v0\.48\.2$/m);
   });
 
   it('root README counts the package tools and lists gog_trip_map among the confirmed tools', async () => {

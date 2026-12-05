@@ -28,7 +28,7 @@ import type { GogArg } from '../../../gogcli-mcp/src/lib.js';
 
 export function registerExtraDriveTools(server: McpServer): void {
   server.registerTool('gog_drive_download', {
-    description: 'Download a Drive file to the local filesystem. For Google Docs formats, specify an export format (pdf, csv, xlsx, pptx, txt, png, docx, md).',
+    description: 'Download a Drive file to the local filesystem. A shortcut downloads (or exports) the file it points to. For Google Docs formats, specify an export format (pdf, csv, xlsx, pptx, txt, png, docx, md).',
     // Writes a file on the gog host and can overwrite one: not read-only (audit SEC-4).
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     inputSchema: z.object({
@@ -572,12 +572,12 @@ export function registerExtraDriveTools(server: McpServer): void {
   });
 
   server.registerTool('gog_drive_labels_file_apply', {
-    description: 'Apply or update a label on a Drive file, optionally setting field values. Each field flag takes "fieldId=value" entries (repeatable). selection/integer/date/user values may be comma-separated within one entry for multi-valued fields.',
+    description: 'Apply or update a label on a Drive file, optionally setting field values. Each field flag takes "fieldId=value" entries (repeatable). selection/integer/date/user values may be comma-separated within one entry for multi-valued fields; a text value is taken whole, commas included.',
     annotations: { destructiveHint: false, openWorldHint: true },
     inputSchema: z.object({
       fileId: z.string().describe('File ID'),
       labelId: z.string().describe('Label ID to apply'),
-      text: z.array(z.string()).optional().describe('Text fields as fieldId=value (repeatable)'),
+      text: z.array(z.string()).optional().describe('Text fields as fieldId=value (repeatable); the value may contain commas'),
       selection: z.array(z.string()).optional().describe('Selection fields as fieldId=choiceId[,choiceId] (repeatable)'),
       integer: z.array(z.string()).optional().describe('Integer fields as fieldId=123[,456] (repeatable)'),
       date: z.array(z.string()).optional().describe('Date fields as fieldId=YYYY-MM-DD[,YYYY-MM-DD] (repeatable)'),

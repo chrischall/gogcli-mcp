@@ -245,7 +245,7 @@ export function registerExtraContactsTools(server: McpServer): void {
     annotations: { readOnlyHint: true, openWorldHint: true },
     inputSchema: z.object({
       query: z.string().describe('Search query'),
-      max: z.number().optional().describe('Max results (default: 50)'),
+      max: z.number().optional().describe('Max results (default 30; Google returns at most 30, so a larger value is capped)'),
       account: accountParam,
     }),
   }, async ({ query, max, account }) => {
