@@ -113,6 +113,66 @@
     {
       "name": "gog_auth_run",
       "description": "Run any gog auth subcommand (escape hatch)"
+    },
+    {
+      "name": "gog_forms_get",
+      "description": "Get a Google Form: its title, settings and questions"
+    },
+    {
+      "name": "gog_forms_responses_list",
+      "description": "List the responses submitted to a Google Form"
+    },
+    {
+      "name": "gog_forms_responses_get",
+      "description": "Get one response submitted to a Google Form"
+    },
+    {
+      "name": "gog_forms_run",
+      "description": "Run any gog forms subcommand not covered by the other tools"
+    },
+    {
+      "name": "gog_forms_raw",
+      "description": "Dump the raw Forms API response for a form (lossless JSON)"
+    },
+    {
+      "name": "gog_forms_create",
+      "description": "Create a new, empty Google Form"
+    },
+    {
+      "name": "gog_forms_update",
+      "description": "Update a form's title, description or quiz mode"
+    },
+    {
+      "name": "gog_forms_publish",
+      "description": "Publish a form to respondents (confirmation-gated) or unpublish it"
+    },
+    {
+      "name": "gog_forms_questions_add",
+      "description": "Add a question (text, paragraph, choice, scale, date, time; quiz answers and points)"
+    },
+    {
+      "name": "gog_forms_questions_delete",
+      "description": "Delete a question by index (responses are kept)"
+    },
+    {
+      "name": "gog_forms_questions_move",
+      "description": "Move a question to a new position"
+    },
+    {
+      "name": "gog_forms_watch_create",
+      "description": "Send a form's response or schema events to a Pub/Sub topic for 7 days (confirmation-gated)"
+    },
+    {
+      "name": "gog_forms_watch_list",
+      "description": "List a form's Pub/Sub watches"
+    },
+    {
+      "name": "gog_forms_watch_renew",
+      "description": "Renew a form watch for another 7 days"
+    },
+    {
+      "name": "gog_forms_watch_delete",
+      "description": "Delete a form watch, stopping its notifications"
     }
   ],
   "compatibility": {

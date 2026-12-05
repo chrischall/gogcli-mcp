@@ -30,7 +30,9 @@ Google Forms MCP server via [gogcli](https://github.com/openclaw/gogcli) — aut
 }
 ```
 
-## Tools (8)
+## Tools (23)
+
+Responses need the `forms.responses.readonly` scope, which `--services forms` grants. `gog_forms_publish` (when publishing) and `gog_forms_watch_create` ask the user to confirm first.
 
 | Tool | Description |
 |------|-------------|
@@ -42,3 +44,18 @@ Google Forms MCP server via [gogcli](https://github.com/openclaw/gogcli) — aut
 | `gog_auth_status` | Show gogcli auth configuration |
 | `gog_auth_services` | List Google services and OAuth scopes supported by gogcli |
 | `gog_auth_run` | Run any gog auth subcommand (escape hatch) |
+| `gog_forms_get` | Get a Google Form: its title, settings and questions |
+| `gog_forms_responses_list` | List the responses submitted to a Google Form |
+| `gog_forms_responses_get` | Get one response submitted to a Google Form |
+| `gog_forms_run` | Run any gog forms subcommand not covered by the other tools |
+| `gog_forms_raw` | Dump the raw Forms API response for a form (lossless JSON) |
+| `gog_forms_create` | Create a new, empty Google Form |
+| `gog_forms_update` | Update a form's title, description or quiz mode |
+| `gog_forms_publish` | Publish a form to respondents (confirmation-gated) or unpublish it |
+| `gog_forms_questions_add` | Add a question (text, paragraph, choice, scale, date, time; quiz answers and points) |
+| `gog_forms_questions_delete` | Delete a question by index (responses are kept) |
+| `gog_forms_questions_move` | Move a question to a new position |
+| `gog_forms_watch_create` | Send a form's response or schema events to a Pub/Sub topic for 7 days (confirmation-gated) |
+| `gog_forms_watch_list` | List a form's Pub/Sub watches |
+| `gog_forms_watch_renew` | Renew a form watch for another 7 days |
+| `gog_forms_watch_delete` | Delete a form watch, stopping its notifications |
