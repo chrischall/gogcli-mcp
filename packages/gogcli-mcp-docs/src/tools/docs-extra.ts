@@ -34,6 +34,30 @@ export function stateSlug(value: string): string {
   return value.replace(/[^A-Za-z0-9._@-]/g, '_');
 }
 
+/**
+ * The Doc ID gog will act on: a docs.google.com / drive.google.com URL is
+ * reduced to its ID the way gog's normalizeGoogleID does, so the same doc
+ * passed as a URL and as an ID shares one default poll-state file.
+ */
+export function googleDocId(input: string): string {
+  const s = input.trim();
+  let u: URL;
+  try {
+    u = new URL(s);
+  } catch {
+    return s;
+  }
+  const host = u.hostname.toLowerCase().replace(/^www\./, '');
+  if (host !== 'docs.google.com' && host !== 'drive.google.com') return s;
+  const queryId = host === 'drive.google.com' ? u.searchParams.get('id') : null;
+  if (queryId) return queryId;
+  const parts = u.pathname.replace(/^\/+|\/+$/g, '').split('/');
+  for (let i = 0; i + 1 < parts.length; i++) {
+    if (parts[i] === 'd' && parts[i + 1] !== '') return parts[i + 1]!;
+  }
+  return s;
+}
+
 /** A Doc's title from `gog docs info`, for a comment's prompt. Unreadable output names nothing. */
 export function docTitle(raw: string): string | undefined {
   try {
@@ -623,7 +647,7 @@ export function registerExtraDocsTools(server: McpServer): void {
     const statePath = stateFile !== undefined
       ? confinePath(stateFile, 'stateFile')
       : join(fileRoots()[0]!, 'state',
-        `docs-comments-${stateSlug(docId)}${includeResolved ? '-resolved' : ''}-${stateSlug(account ?? readEnvVar('GOG_ACCOUNT') ?? 'default')}.json`);
+        `docs-comments-${stateSlug(googleDocId(docId))}${includeResolved ? '-resolved' : ''}-${stateSlug(account ?? readEnvVar('GOG_ACCOUNT') ?? 'default')}.json`);
     // One iteration, always: --interval/--on-new/--max-iterations=0 would turn
     // a tool call into a daemon running local shell hooks.
     const args: GogArg[] = ['docs', 'comments', 'poll', `--state-file=${statePath}`, '--max-iterations=1'];

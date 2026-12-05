@@ -220,6 +220,18 @@ describe('gog_drive_changes_watch', () => {
     expect(lib.runOrDiagnose).not.toHaveBeenCalled();
   });
 
+  it('token fallback: the channelToken VALUE is bound (through args), though the preview only says it was provided', async () => {
+    process.env.MCP_CONFIRM_MODE = 'ask-user';
+    const harness = await unprompted();
+    const p1 = json(await harness.callTool('gog_drive_changes_watch', { ...ARGS, channelToken: 'secret' }));
+    expect(p1.preview.channelToken).toBe('provided');
+    expect(JSON.stringify(p1)).not.toContain('secret');
+    expect(json(await harness.callTool('gog_drive_changes_watch', {
+      ...ARGS, channelToken: 'other', confirmToken: p1.confirmToken,
+    }))).toMatchObject({ error: 'DRAFT_CHANGED' });
+    expect(lib.runOrDiagnose).not.toHaveBeenCalled();
+  });
+
   it('token fallback: a token for one URL cannot authorise another; the same call watches', async () => {
     process.env.MCP_CONFIRM_MODE = 'ask-user';
     const harness = await unprompted();
@@ -264,7 +276,7 @@ function stubBulk(opts: { dry?: string; audit?: string; failing?: string } = {})
 
 describe('gog_drive_bulk_remove_public', () => {
   it('previews a fresh dry-run plus the public permissions it would remove, then runs with --force LAST', async () => {
-    stubBulk({ audit: AUDIT([finding(1), finding(2, { inherited: true })]) });
+    stubBulk({ audit: AUDIT([finding(1), finding(3)]) });
     const { harness, details } = await prompted();
     await harness.callTool('gog_drive_bulk_remove_public', {
       parent: 'p1', depth: 0, max: 10, allDrives: false, account: 'a@b.com',
@@ -283,9 +295,55 @@ describe('gog_drive_bulk_remove_public', () => {
       truncated: false,
       permissions: [
         { file: 'Folder/File 1', fileId: 'f1', permissionId: 'anyoneWithLink', role: 'reader' },
-        { file: 'Folder/File 2', fileId: 'f2', permissionId: 'anyoneWithLink', role: 'reader', inherited: true },
+        { file: 'Folder/File 3', fileId: 'f3', permissionId: 'anyoneWithLink', role: 'reader' },
       ],
     });
+  });
+
+  it('lists inherited public permissions apart, with their source, and never counts them as removed', async () => {
+    // gog's delete loop skips inherited permissions: f2 inherits from the scan
+    // root p1 (never itself scanned), f4 from folder f1, which IS a removal.
+    stubBulk({ audit: AUDIT([
+      finding(1),
+      finding(2, { inherited: true, permissionDetails: { inheritedFrom: 'p1' } }),
+      finding(4, { inherited: true, permissionDetails: { inheritedFrom: 'f1' } }),
+      finding(5, { inherited: true }),
+    ]) });
+    const { harness, details } = await prompted({ action: 'decline' });
+    await harness.callTool('gog_drive_bulk_remove_public', { parent: 'p1' });
+    const d = details();
+    expect(d.publicPermissions).toBe(1);
+    expect(d.permissions).toEqual([{ file: 'Folder/File 1', fileId: 'f1', permissionId: 'anyoneWithLink', role: 'reader' }]);
+    expect(d.inheritedNotRemoved).toEqual([
+      { file: 'Folder/File 2', fileId: 'f2', permissionId: 'anyoneWithLink', role: 'reader', inheritedFrom: 'p1', sourceRemovedToo: false },
+      { file: 'Folder/File 4', fileId: 'f4', permissionId: 'anyoneWithLink', role: 'reader', inheritedFrom: 'f1', sourceRemovedToo: true },
+      { file: 'Folder/File 5', fileId: 'f5', permissionId: 'anyoneWithLink', role: 'reader', inheritedFrom: 'unknown', sourceRemovedToo: false },
+    ]);
+    expect(d.inheritedNote).toMatch(/NOT changed by this call/);
+    expect(d.inheritedNotShown).toBeUndefined();
+  });
+
+  it('caps the inherited list too', async () => {
+    const many = Array.from({ length: 53 }, (_, i) => finding(i + 10, { inherited: true, permissionDetails: { inheritedFrom: 'p1' } }));
+    stubBulk({ audit: AUDIT([finding(1), ...many]) });
+    const { harness, details } = await prompted({ action: 'decline' });
+    await harness.callTool('gog_drive_bulk_remove_public', {});
+    expect(details().inheritedNotRemoved).toHaveLength(50);
+    expect(details().inheritedNotShown).toBe(3);
+  });
+
+  it.each([
+    ['no public permission at all', []],
+    ['only inherited ones', [finding(2, { inherited: true, permissionDetails: { inheritedFrom: 'root' } })]],
+  ])('returns without asking or removing when the audit finds %s', async (_label, findings) => {
+    stubBulk({ audit: AUDIT(findings) });
+    const { harness, seen } = await prompted();
+    const r = json(await harness.callTool('gog_drive_bulk_remove_public', {}));
+    expect(seen).toHaveLength(0);
+    expect(r).toMatchObject({ removed: 0, publicPermissions: 0, permissions: [] });
+    expect(r.note).toMatch(/nothing to remove/);
+    expect(r.inheritedNotRemoved ?? []).toHaveLength(findings.length);
+    expect(vi.mocked(lib.runOrDiagnose).mock.calls.some(([a]) => a.includes('--force'))).toBe(false);
   });
 
   it('scopes to one file with --file', async () => {
@@ -312,14 +370,14 @@ describe('gog_drive_bulk_remove_public', () => {
     stubBulk({ dry: 'not json', audit: '[]' });
     const { harness, details } = await prompted({ action: 'decline' });
     await harness.callTool('gog_drive_bulk_remove_public', {});
-    expect(details()).toEqual({ scope: 'not json', publicPermissions: 0, permissions: [] });
+    expect(details()).toEqual({ scope: 'not json', audit: expect.stringMatching(/^unreadable/), publicPermissions: 0, permissions: [] });
   });
 
   it.each([['oops', '{}'], ['null', '{"op":"x"}']])('reads audit %s as no findings and dry-run %s as its raw text', async (audit, dry) => {
     stubBulk({ audit, dry });
     const { harness, details } = await prompted({ action: 'decline' });
     await harness.callTool('gog_drive_bulk_remove_public', {});
-    expect(details()).toEqual({ scope: dry, publicPermissions: 0, permissions: [] });
+    expect(details()).toEqual({ scope: dry, audit: expect.stringMatching(/^unreadable/), publicPermissions: 0, permissions: [] });
   });
 
   it.each(['drive bulk remove-public', 'drive audit sharing'])('returns a failed read (%s) without asking or removing', async (failing) => {
@@ -344,6 +402,17 @@ describe('gog_drive_bulk_remove_public', () => {
     const p1 = json(await harness.callTool('gog_drive_bulk_remove_public', {}));
     expect(p1.preview.permissions).toHaveLength(1);
     stubBulk({ audit: AUDIT([finding(1), finding(2)]) });
+    expect(json(await harness.callTool('gog_drive_bulk_remove_public', { confirmToken: p1.confirmToken })))
+      .toMatchObject({ error: 'DRAFT_CHANGED' });
+    expect(vi.mocked(lib.runOrDiagnose).mock.calls.some(([a]) => a.includes('--force'))).toBe(false);
+  });
+
+  it('token fallback: a file newly inheriting public access between the phases is DRAFT_CHANGED', async () => {
+    process.env.MCP_CONFIRM_MODE = 'ask-user';
+    stubBulk();
+    const harness = await unprompted();
+    const p1 = json(await harness.callTool('gog_drive_bulk_remove_public', {}));
+    stubBulk({ audit: AUDIT([finding(1), finding(2, { inherited: true, permissionDetails: { inheritedFrom: 'root' } })]) });
     expect(json(await harness.callTool('gog_drive_bulk_remove_public', { confirmToken: p1.confirmToken })))
       .toMatchObject({ error: 'DRAFT_CHANGED' });
     expect(vi.mocked(lib.runOrDiagnose).mock.calls.some(([a]) => a.includes('--force'))).toBe(false);

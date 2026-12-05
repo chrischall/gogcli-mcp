@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { join } from 'node:path';
-import { registerExtraDocsTools } from '../../src/tools/docs-extra.js';
+import { registerExtraDocsTools, googleDocId } from '../../src/tools/docs-extra.js';
 import * as lib from '../../../gogcli-mcp/src/lib.js';
 import { createTestHarness, type TestHarness } from '@chrischall/mcp-utils/test';
 import { rawTextResult } from '@chrischall/mcp-utils';
@@ -37,9 +37,16 @@ describe('gog_docs_comments_poll', () => {
     await harness.callTool('gog_docs_comments_poll', { docId: 'https://docs.google.com/document/d/d1/edit', includeResolved: true, max: 20 });
     expect(argsOf()).toEqual([
       'docs', 'comments', 'poll',
-      `--state-file=${join('/', 'state', 'docs-comments-https___docs.google.com_document_d_d1_edit-resolved-env@example.com.json')}`,
+      `--state-file=${join('/', 'state', 'docs-comments-d1-resolved-env@example.com.json')}`,
       '--max-iterations=1', '--include-resolved', '--max=20', pos('https://docs.google.com/document/d/d1/edit'),
     ]);
+  });
+
+  it('keys the default state file on the Doc ID, so a URL and the bare ID share one cursor', async () => {
+    await harness.callTool('gog_docs_comments_poll', { docId: 'https://docs.google.com/document/d/d1/edit', account: 'a@b.com' });
+    await harness.callTool('gog_docs_comments_poll', { docId: 'd1', account: 'a@b.com' });
+    expect(argsOf(0)[3]).toBe(argsOf(1)[3]);
+    expect(argsOf(0).at(-1)).toEqual(pos('https://docs.google.com/document/d/d1/edit')); // gog still gets what was passed
   });
 
   it('falls back to "default" with no account anywhere, and never passes --on-new or --interval', async () => {
@@ -78,5 +85,21 @@ describe('gog_docs_comments_poll', () => {
   it('is a write (it keeps a state file) that is not destructive', async () => {
     const tool = (await harness.client.listTools()).tools.find((t) => t.name === 'gog_docs_comments_poll')!;
     expect(tool.annotations).toEqual({ destructiveHint: false, openWorldHint: true });
+  });
+});
+
+describe('googleDocId', () => {
+  it.each([
+    ['d1', 'd1'],
+    ['  d1  ', 'd1'],
+    ['https://docs.google.com/document/d/abc/edit', 'abc'],
+    ['https://www.docs.google.com/document/d/abc', 'abc'],
+    ['https://drive.google.com/file/d/xyz/view', 'xyz'],
+    ['https://drive.google.com/open?id=qid', 'qid'],
+    ['https://docs.google.com/document/d//edit', 'https://docs.google.com/document/d//edit'],
+    ['https://docs.google.com/document/u/0/', 'https://docs.google.com/document/u/0/'],
+    ['https://example.com/d/abc', 'https://example.com/d/abc'],
+  ])('%s -> %s', (input, id) => {
+    expect(googleDocId(input)).toBe(id);
   });
 });

@@ -62,7 +62,10 @@ function dryRunScope(raw: string): unknown {
   return jsonObject(raw).request ?? raw;
 }
 
-type SharingFinding = { fileId?: string; fileName?: string; path?: string; permissionId?: string; role?: string; inherited?: boolean };
+type SharingFinding = {
+  fileId?: string; fileName?: string; path?: string; permissionId?: string; role?: string; inherited?: boolean;
+  permissionDetails?: { inheritedFrom?: string };
+};
 
 // A prompt that lists five hundred files is not read; past this the count says the rest.
 const BULK_PREVIEW_MAX = 50;
@@ -784,8 +787,11 @@ export function registerExtraDriveTools(server: McpServer): void {
     description: 'Remove every "anyone with the link" (public) permission across a folder tree, or from one file. '
       + 'Everyone who relied on the public link loses access, so this first runs a fresh dry-run of the same command and '
       + 'a public-only sharing audit of the same scope, and asks the MCP host to show the user a confirmation prompt '
-      + 'listing the permissions it would remove; nothing changes unless they accept. A permission a file inherits from '
-      + 'its folder is listed but removed only where it is set (on that folder).' + CONFIRM_FALLBACK_DESCRIPTION,
+      + 'listing the permissions it would remove; nothing changes unless they accept. Only permissions set directly on '
+      + 'an item in the scanned tree are removed. An INHERITED public permission is never removed by this call: the file '
+      + 'stays public until the link is removed where it is set (inheritedFrom) — which this removes only if that folder '
+      + 'is itself in the scanned tree, and never on the scan root, a shared drive, or a folder outside the scope. The '
+      + 'prompt lists those separately. With nothing removable it returns without asking.' + CONFIRM_FALLBACK_DESCRIPTION,
     annotations: { destructiveHint: true, openWorldHint: true },
     inputSchema: z.object({
       file: z.string().optional().describe('Update one file ID instead of a folder tree'),
@@ -813,25 +819,50 @@ export function registerExtraDriveTools(server: McpServer): void {
     const audit = await runOrDiagnose(['drive', 'audit', 'sharing', ...scope, '--public-only'], { account });
     if (audit.isError) return audit;
     const found = jsonObject(resultText(audit));
-    const findings = (Array.isArray(found.findings) ? found.findings : []) as SharingFinding[];
-    const permissions = findings.map((f) => ({
+    const readable = Array.isArray(found.findings);
+    const findings = (readable ? found.findings : []) as SharingFinding[];
+    const entry = (f: SharingFinding) => ({
       file: f.path ?? f.fileName ?? f.fileId,
       fileId: f.fileId,
       permissionId: f.permissionId,
       role: f.role,
-      ...(f.inherited ? { inherited: true } : {}),
-    }));
+    });
+    // gog's delete loop skips every inherited permission (`if plan.Inherited
+    // { continue }`), so only the directly-set ones are what this removes.
+    const permissions = findings.filter((f) => !f.inherited).map(entry);
+    const removedIds = new Set(permissions.map((p) => p.fileId));
+    const inherited = findings.filter((f) => f.inherited).map((f) => {
+      const from = f.permissionDetails?.inheritedFrom;
+      return {
+        ...entry(f),
+        inheritedFrom: from ?? 'unknown',
+        // Removing the link where it is set ends the inheritance; that only
+        // happens here when the source is itself one of the removals.
+        sourceRemovedToo: from !== undefined && removedIds.has(from),
+      };
+    });
     const view = {
       scope: dryRunScope(resultText(dry)),
+      ...(readable ? {} : { audit: 'unreadable: the public permissions in this scope could not be listed' }),
       publicPermissions: permissions.length,
       ...(typeof found.scannedFileCount === 'number' ? { scannedFiles: found.scannedFileCount } : {}),
       ...(typeof found.truncated === 'boolean' ? { truncated: found.truncated } : {}),
       permissions: permissions.slice(0, BULK_PREVIEW_MAX),
       ...(permissions.length > BULK_PREVIEW_MAX ? { notShown: permissions.length - BULK_PREVIEW_MAX } : {}),
+      ...(inherited.length > 0 ? {
+        inheritedNotRemoved: inherited.slice(0, BULK_PREVIEW_MAX),
+        ...(inherited.length > BULK_PREVIEW_MAX ? { inheritedNotShown: inherited.length - BULK_PREVIEW_MAX } : {}),
+        inheritedNote: 'These files are public through a folder or shared drive (inheritedFrom) and are NOT changed by this '
+          + 'call; they stay public unless sourceRemovedToo is true. Remove the link where it is set to end it.',
+      } : {}),
     };
+    // A readable audit with nothing directly set: there is nothing to approve.
+    if (readable && permissions.length === 0) {
+      return rawTextResult(JSON.stringify({ ...view, removed: 0, note: 'No public permission in this scope is set directly on a file, so there is nothing to remove.' }));
+    }
     const confirmation = await requireDispatchConfirmation(ctx, {
       action: 'drive.bulk-remove-public',
-      message: 'Review and confirm removing these public ("anyone with the link") permissions — everyone using the link loses access:',
+      message: 'Review and confirm removing these public ("anyone with the link") permissions — everyone using the link on these files loses access:',
       confirmationLabel: 'Confirm that these public permissions should be removed now.',
       details: view,
       unsupportedNote: 'Ask the user to remove link sharing from Google Drive.',
@@ -842,7 +873,7 @@ export function registerExtraDriveTools(server: McpServer): void {
         confirmToken,
         // EVERY permission, not the capped preview: one that appears between
         // the phases is a changed payload.
-        subject: () => ({ target: file ?? parent ?? 'root', payload: { scope: view.scope, permissions }, preview: view }),
+        subject: () => ({ target: file ?? parent ?? 'root', payload: { scope: view.scope, permissions, inherited }, preview: view }),
       },
     });
     if (confirmation) return confirmation;
@@ -989,6 +1020,8 @@ export function registerExtraDriveTools(server: McpServer): void {
         tool: 'gog_drive_changes_watch',
         account,
         confirmToken,
+        // channelToken's VALUE is bound through `args` (both rails bind the
+        // arguments), so the preview need only say one was provided.
         subject: () => ({ target: webhookUrl, payload: view, preview: view }),
       },
     });
