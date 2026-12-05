@@ -46,9 +46,9 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 claude mcp add gogcli-config -- gogcli-mcp-config
 ```
 
-## Tools (8)
+## Tools (17)
 
-The auth tools only, for now; the config tools land in a follow-up. The re-auth tools (`gog_auth_add_url` → `gog_auth_add_complete`) default `services` to `gmail`.
+Every config tool is local: it reads or writes gog's config file and never calls Google. API keys (`youtube_api_key`, `places_api_key`) are never shown by `gog_config_get`/`gog_config_list`: a set one reads `"<redacted>"`. Changes that weaken a safety rail (turning the global `gmail_no_send` guard off, any `keyring_backend` change, removing a per-account no-send guard) ask the user to confirm first. The re-auth tools (`gog_auth_add_url` → `gog_auth_add_complete`) default `services` to `gmail`.
 
 | Tool | Description |
 |------|-------------|
@@ -60,6 +60,15 @@ The auth tools only, for now; the config tools land in a follow-up. The re-auth 
 | `gog_auth_status` | Show gogcli auth configuration |
 | `gog_auth_services` | List Google services and OAuth scopes supported by gogcli |
 | `gog_auth_run` | Run any gog auth subcommand (escape hatch) |
+| `gog_config_keys` | List the keys gog's config file supports |
+| `gog_config_get` | Read one gog config value (API keys masked) |
+| `gog_config_list` | Read every gog config value and the config file path (API keys masked) |
+| `gog_config_path` | Show the path of gog's config file |
+| `gog_config_set` | Set a gog config value (asks first when it weakens a safety rail) |
+| `gog_config_unset` | Unset a gog config value (asks first when it weakens a safety rail) |
+| `gog_config_no_send_list` | List accounts with a per-account Gmail no-send guard |
+| `gog_config_no_send_set` | Add a per-account Gmail no-send guard |
+| `gog_config_no_send_remove` | Remove a per-account Gmail no-send guard (asks first) |
 
 ## License
 

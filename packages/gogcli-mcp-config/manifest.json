@@ -113,6 +113,42 @@
     {
       "name": "gog_auth_run",
       "description": "Run any gog auth subcommand (escape hatch)"
+    },
+    {
+      "name": "gog_config_keys",
+      "description": "List the keys gog's config file supports"
+    },
+    {
+      "name": "gog_config_get",
+      "description": "Read one gog config value (API keys masked)"
+    },
+    {
+      "name": "gog_config_list",
+      "description": "Read every gog config value and the config file path (API keys masked)"
+    },
+    {
+      "name": "gog_config_path",
+      "description": "Show the path of gog's config file"
+    },
+    {
+      "name": "gog_config_set",
+      "description": "Set a gog config value (asks first when it weakens a safety rail)"
+    },
+    {
+      "name": "gog_config_unset",
+      "description": "Unset a gog config value (asks first when it weakens a safety rail)"
+    },
+    {
+      "name": "gog_config_no_send_list",
+      "description": "List accounts with a per-account Gmail no-send guard"
+    },
+    {
+      "name": "gog_config_no_send_set",
+      "description": "Add a per-account Gmail no-send guard"
+    },
+    {
+      "name": "gog_config_no_send_remove",
+      "description": "Remove a per-account Gmail no-send guard (asks first)"
     }
   ],
   "compatibility": {
