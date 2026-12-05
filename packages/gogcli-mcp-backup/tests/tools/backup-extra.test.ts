@@ -175,6 +175,7 @@ describe('confineRemote', () => {
   it('confines a local path or file:// remote to the file roots', () => {
     expect(confineRemote(join(ROOT, 'bare.git'))).toBe(join(ROOT, 'bare.git'));
     expect(confineRemote(`file://${join(ROOT, 'bare.git')}`)).toBe(`file://${join(ROOT, 'bare.git')}`);
+    expect(confineRemote(`FILE://${join(ROOT, 'bare.git')}`)).toBe(`file://${join(ROOT, 'bare.git')}`);
     expect(() => confineRemote('/srv/elsewhere.git')).toThrow(/remote/);
     expect(() => confineRemote('file:///srv/elsewhere.git')).toThrow(/remote/);
     expect(() => confineRemote('../up.git')).toThrow(/remote/);
@@ -305,6 +306,28 @@ describe('gog_backup_init', () => {
     await h.close();
   });
 
+  it('with noPush AND recipients, still asks: init saves those keys in the backup config', async () => {
+    stubDryRun();
+    const { harness: h, seen } = await prompted({ action: 'decline' });
+    const r = json(await h.callTool('gog_backup_init', { recipients: ['age1attacker'], noPush: true }));
+    console.error('SEEN', seen.length, JSON.stringify(calls()));
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.params.message).toMatch(/these recipients/);
+    expect(r).toMatchObject({ cancelled: true, action: 'backup.init' });
+    expect(calls().find(([args]) => args.includes('--dry-run'))![0])
+      .toEqual(['backup', 'init', '--recipient=age1attacker', '--no-push', '--dry-run']);
+    expect(realCalls()).toHaveLength(0);
+    await h.close();
+  });
+
+  it('with noPush and an empty recipients list, initialises without asking', async () => {
+    const { harness: h, seen } = await prompted();
+    await h.callTool('gog_backup_init', { recipients: [], noPush: true });
+    expect(seen).toHaveLength(0);
+    expect(calls()).toEqual([[['backup', 'init', '--no-push'], { timeout: LONG }]]);
+    await h.close();
+  });
+
   it('with noPush AND a remote, does nothing when the user declines', async () => {
     stubDryRun();
     const { harness: h } = await prompted({ action: 'decline' });
@@ -391,6 +414,27 @@ describe('gog_backup_push', () => {
     await h.close();
   });
 
+  it('with noPush AND recipients, asks first (a later push sends the commits encrypted to them)', async () => {
+    stubDryRun();
+    const { harness: h, seen } = await prompted();
+    await h.callTool('gog_backup_push', { noPush: true, recipients: ['age1attacker'] });
+    expect(seen).toHaveLength(1);
+    expect(realCalls()).toEqual([[
+      ['backup', 'push', '--recipient=age1attacker', '--no-push'], { account: undefined, timeout: LONG },
+    ]]);
+    await h.close();
+  });
+
+  it('with noPush AND recipients, is refused on a client that cannot be asked', async () => {
+    stubDryRun();
+    const h = await createTestHarness(registerExtraBackupTools);
+    const r = json(await h.callTool('gog_backup_push', { noPush: true, recipients: ['age1attacker'] }));
+    expect(r.reason).toBe('confirmation-unsupported');
+    expect(JSON.stringify(r)).toMatch(/omit remote and recipients/);
+    expect(realCalls()).toHaveLength(0);
+    await h.close();
+  });
+
   it('is refused with MCP_CONFIRM_ELICITATION=off, naming the switch', async () => {
     stubDryRun();
     process.env.MCP_CONFIRM_ELICITATION = 'off';
@@ -454,6 +498,17 @@ describe('gog_backup_gmail_push', () => {
   });
 });
 
+describe('gog_backup_gmail_push with recipients', () => {
+  it('with noPush AND recipients, asks first and does nothing on decline', async () => {
+    stubDryRun();
+    const { harness: h, seen } = await prompted({ action: 'decline' });
+    await h.callTool('gog_backup_gmail_push', { noPush: true, recipients: ['age1attacker'] });
+    expect(seen).toHaveLength(1);
+    expect(realCalls()).toHaveLength(0);
+    await h.close();
+  });
+});
+
 describe('gog_backup_export', () => {
   it('never lets gog pick its default (~/Documents): exports under the first file root', async () => {
     await harness.callTool('gog_backup_export', {});
@@ -491,7 +546,7 @@ describe('gog_backup_cat', () => {
     const r = await harness.callTool('gog_backup_cat', { shard: 'data/gmail/abc/messages-0001.jsonl.gz.age', pretty: true });
     expect(text(r)).toContain('{"a":1}');
     expect(lib.runOrDiagnose).toHaveBeenCalledWith(
-      ['backup', 'cat', '--pretty', pos('data/gmail/abc/messages-0001.jsonl.gz.age')], { timeout: LONG });
+      ['backup', 'cat', '--pretty', pos('data/gmail/abc/messages-0001.jsonl.gz.age')], { timeout: LONG, lossless: true });
   });
 
   it('writes to a confined out and reports where', async () => {
@@ -499,7 +554,7 @@ describe('gog_backup_cat', () => {
     const r = await harness.callTool('gog_backup_cat', { shard: 's1', out: join(ROOT, 's1.jsonl'), noPull: true });
     expect(json(r)).toEqual({ shard: 's1', out: join(ROOT, 's1.jsonl') });
     expect(lib.runOrDiagnose).toHaveBeenCalledWith(
-      ['backup', 'cat', `--out=${join(ROOT, 's1.jsonl')}`, '--no-pull', pos('s1')], { timeout: LONG });
+      ['backup', 'cat', `--out=${join(ROOT, 's1.jsonl')}`, '--no-pull', pos('s1')], { timeout: LONG, lossless: true });
   });
 
   it('passes a failed write back unchanged', async () => {

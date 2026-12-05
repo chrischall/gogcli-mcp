@@ -20,8 +20,10 @@ import type { GogArg } from '../../../gogcli-mcp/src/lib.js';
 // backup-timeout.test.ts pins that pass-through against the real seam.
 const BACKUP_TIMEOUT_MS = 600_000;
 
-function runLong(args: GogArg[], account?: string) {
-  const options = { account, timeout: BACKUP_TIMEOUT_MS };
+function runLong(args: GogArg[], account?: string, lossless?: boolean) {
+  const options = lossless
+    ? { account, timeout: BACKUP_TIMEOUT_MS, lossless: true }
+    : { account, timeout: BACKUP_TIMEOUT_MS };
   return runOrDiagnose(args, options);
 }
 
@@ -36,19 +38,24 @@ const BACKUP_SERVICES = [
  * The gate for a write tool. A push is confirmed. A noPush call that names a
  * remote is confirmed too: gog stores that remote as the repository's origin
  * (and init saves it in the backup config), and a later push sends the backup
- * there, so storing it is where the destination is really chosen.
+ * there, so storing it is where the destination is really chosen. So is a
+ * noPush call that names recipients: push commits shards encrypted to those
+ * keys into the local history, and the next push sends every earlier commit
+ * with it (while its preview shows only the config's recipients); init saves
+ * them in the backup config, where every later push encrypts to them.
  */
 async function gateWrite(
   ctx: Parameters<typeof requireDispatchConfirmation>[0],
   action: string,
   args: GogArg[],
-  flags: { noPush?: boolean; remote?: string; account?: string },
+  flags: { noPush?: boolean; remote?: string; recipients?: string[]; account?: string },
   what: string,
 ) {
   if (!flags.noPush) return confirmPush(ctx, action, args, flags.account, what);
-  if (!flags.remote) return undefined;
+  if (!flags.remote && !flags.recipients?.length) return undefined;
   return confirmPush(ctx, action, args, flags.account,
-    'storing this remote for the backup repository (nothing is pushed now, but a later push sends the backup there)', true);
+    'storing this remote and/or these recipients for the backup repository (nothing is pushed now, but a later push '
+    + 'sends the backup there, encrypted to them)', true);
 }
 
 const SHELL_NOTE = ' A large mailbox or Drive can outrun this tool\'s 10-minute limit: back it up from a shell '
@@ -72,14 +79,12 @@ export function confineRemote(remote: string): string {
       + 'server does not pass to git. Use an https://, ssh:// or host:path remote.');
   }
   if (/^file:\/\//i.test(remote)) {
-    confinePath(remote.slice('file://'.length), 'remote');
-    return remote;
+    return `file://${confinePath(remote.slice('file://'.length), 'remote')}`;
   }
   if (/^[A-Za-z][A-Za-z0-9+.-]*:\/\//.test(remote)) return remote;
   // scp-like `[user@]host:path`: a colon before any slash, and not a Windows drive (`C:\`).
   if (/^[^/\\:]+:/.test(remote) && !/^[A-Za-z]:[\\/]/.test(remote)) return remote;
-  confinePath(remote, 'remote');
-  return remote;
+  return confinePath(remote, 'remote');
 }
 
 // readOnlyHint stays true (nothing in the account or the remote changes), but
@@ -107,7 +112,7 @@ const writeParams = {
   remote: z.string().optional().describe('Backup git remote URL (default: from the backup config). A local path must be inside the allowed file roots.'),
   identity: readParams.identity,
   recipients: z.array(z.string()).optional().describe('Public age recipients the shards are encrypted to (default: from the config, else the identity\'s own key)'),
-  noPush: z.boolean().optional().describe('Commit to the local repository only and do not push to the remote. Nothing leaves this machine, so no confirmation is asked, unless remote is also given: that stores the remote on the repository (and, for init, in the backup config), where a later push uses it, so it is confirmed like a push.'),
+  noPush: z.boolean().optional().describe('Commit to the local repository only and do not push to the remote. Nothing leaves this machine, so no confirmation is asked, unless remote or recipients is also given: a remote is stored on the repository (and, for init, in the backup config), where a later push uses it; recipients encrypt commits that a later push sends too (and, for init, are saved in the config). Either is confirmed like a push.'),
 };
 
 interface CommonFlags {
@@ -196,12 +201,14 @@ async function confirmPush(
     action,
     message: `Review and confirm ${what}:`,
     confirmationLabel: storesRemoteOnly
-      ? 'Confirm that this remote should be stored for the backup: a later push sends the encrypted backup there.'
+      ? 'Confirm that this remote and these recipients should be stored for the backup: a later push sends the '
+        + 'encrypted backup there.'
       : 'Confirm that this backup should be pushed to that remote, encrypted to those recipients.',
     details,
     unsupportedNote: storesRemoteOnly
-      ? 'Ask the user to run it from a shell with `gog backup`, or omit remote to commit locally only.'
-      : 'Ask the user to run it from a shell with `gog backup`, or pass noPush (without remote) to commit locally only.',
+      ? 'Ask the user to run it from a shell with `gog backup`, or omit remote and recipients to commit locally only.'
+      : 'Ask the user to run it from a shell with `gog backup`, or pass noPush (without remote or recipients) to commit '
+        + 'locally only.',
   });
 }
 
@@ -232,13 +239,13 @@ export function registerExtraBackupTools(server: McpServer): void {
     description: 'Set up the encrypted gog backup: create the age identity if missing, save the backup config '
       + '(repo, remote, recipients), create the local git repository and push its first commit to the remote. '
       + 'Resolves the effective remote and recipients with a dry run and asks the MCP host to show the user a '
-      + 'confirmation prompt first, unless noPush without remote; a client that cannot show that prompt is refused.',
+      + 'confirmation prompt first, unless noPush without remote or recipients; a client that cannot show that prompt is refused.',
     annotations: { destructiveHint: false, openWorldHint: true },
     inputSchema: z.object(writeParams),
   }, async (flags, ctx) => {
     const args: GogArg[] = ['backup', 'init'];
     pushCommonFlags(args, flags);
-    const gate = await gateWrite(ctx, 'backup.init', args, { noPush: flags.noPush, remote: flags.remote },
+    const gate = await gateWrite(ctx, 'backup.init', args, { noPush: flags.noPush, remote: flags.remote, recipients: flags.recipients },
       'setting up an encrypted backup repository on this remote');
     if (gate) return gate;
     return runLong(args);
@@ -247,7 +254,7 @@ export function registerExtraBackupTools(server: McpServer): void {
   server.registerTool('gog_backup_push', {
     description: 'Export Google services into age-encrypted shards in the backup repository, commit, and push to the '
       + 'backup remote. Default service: gmail. Resolves the effective remote and recipients with a dry run and asks the '
-      + 'MCP host to show the user a confirmation prompt first, unless noPush without remote; a client that cannot show '
+      + 'MCP host to show the user a confirmation prompt first, unless noPush without remote or recipients; a client that cannot show '
       + 'that prompt is refused.' + SHELL_NOTE,
     annotations: { destructiveHint: true, openWorldHint: true },
     inputSchema: z.object({
@@ -293,7 +300,7 @@ export function registerExtraBackupTools(server: McpServer): void {
   server.registerTool('gog_backup_gmail_push', {
     description: 'Export Gmail only into age-encrypted shards in the backup repository, commit, and push to the backup '
       + 'remote. Resolves the effective remote and recipients with a dry run and asks the MCP host to show the user a '
-      + 'confirmation prompt first, unless noPush without remote; a client that cannot show that prompt is refused.'
+      + 'confirmation prompt first, unless noPush without remote or recipients; a client that cannot show that prompt is refused.'
       + SHELL_NOTE,
     annotations: { destructiveHint: true, openWorldHint: true },
     inputSchema: z.object({
@@ -346,8 +353,9 @@ export function registerExtraBackupTools(server: McpServer): void {
 
   server.registerTool('gog_backup_cat', {
     description: 'Decrypt one backup shard (a manifest shard path from gog_backup_status) and return its JSONL '
-      + 'rows, or write them to a file with out. Returned text passes through secret redaction; write to out for '
-      + 'the exact bytes. An existing file at out is overwritten.',
+      + 'rows, or write them to a file with out. Returned rows are gog\'s output as is (no timestamp rewriting or '
+      + 'minifying), but pass through secret redaction; write to out for the exact bytes. An existing file at out '
+      + 'is overwritten.',
     // `out` overwrites a local file (os.WriteFile), so this is not a read.
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     inputSchema: z.strictObject({
@@ -363,7 +371,9 @@ export function registerExtraBackupTools(server: McpServer): void {
     if (out) args.push(`--out=${confinePath(out, 'out')}`);
     pushCommonFlags(args, flags);
     args.push(pos(shard));
-    const result = await runLong(args);
+    // lossless: the decrypted rows are the backup's ground truth, so no
+    // timestamp normalization or minifying (a one-row shard is valid JSON).
+    const result = await runLong(args, undefined, true);
     // With --out gog prints nothing; say where the rows went.
     if (out && !result.isError) return rawTextResult(JSON.stringify({ shard, out }));
     return result;
