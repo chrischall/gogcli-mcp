@@ -1,4 +1,6 @@
+import { join } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/server';
+import { rawTextResult, readEnvVar } from '@chrischall/mcp-utils';
 import { z } from 'zod';
 import {
   accountParam,
@@ -12,6 +14,7 @@ import {
   pos,
   confinePath,
   confineUploadPath,
+  fileRoots,
   readBlobFiles,
   releaseBlobs,
   singleBlobKeyParam,
@@ -25,6 +28,47 @@ import {
   shareTargetMeta,
 } from '../../../gogcli-mcp/src/lib.js';
 import type { GogArg } from '../../../gogcli-mcp/src/lib.js';
+
+// --- shared by the poll and bulk tools -------------------------------------
+
+/** A filesystem-safe component of a default poll-state filename. */
+export function stateSlug(value: string): string {
+  return value.replace(/[^A-Za-z0-9._@-]/g, '_');
+}
+
+/**
+ * Where a one-shot poll keeps its cursor when the caller names no state file:
+ * under the FIRST configured file root (so an operator who narrowed
+ * GOG_FILE_ROOTS is never written outside it), keyed on the account so two
+ * accounts never share one cursor.
+ */
+function defaultStateFile(name: string, account: string | undefined): string {
+  const who = account ?? readEnvVar('GOG_ACCOUNT') ?? 'default';
+  return join(fileRoots()[0]!, 'state', `${name}-${stateSlug(who)}.json`);
+}
+
+/** The JSON object gog printed, or `{}` for anything else. */
+function jsonObject(raw: string): Record<string, unknown> {
+  try {
+    const value: unknown = JSON.parse(raw);
+    return typeof value === 'object' && value !== null ? value as Record<string, unknown> : {};
+  } catch {
+    return {};
+  }
+}
+
+/** The `request` a gog `--dry-run` echoes (its resolved scope), else its raw text. */
+function dryRunScope(raw: string): unknown {
+  return jsonObject(raw).request ?? raw;
+}
+
+type SharingFinding = {
+  fileId?: string; fileName?: string; path?: string; permissionId?: string; role?: string; inherited?: boolean;
+  permissionDetails?: { inheritedFrom?: string };
+};
+
+// A prompt that lists five hundred files is not read; past this the count says the rest.
+const BULK_PREVIEW_MAX = 50;
 
 export function registerExtraDriveTools(server: McpServer): void {
   server.registerTool('gog_drive_download', {
@@ -57,8 +101,8 @@ export function registerExtraDriveTools(server: McpServer): void {
       'or convert to auto-convert to a Google format. ' +
       'Pair replace with ifVersion to make the overwrite conditional: gog sends an atomic If-Match precondition and reports ' +
       'a conflict — applying nothing — if the file changed since you read it, instead of silently clobbering a concurrent edit. ' +
-      'No read tool surfaces the version number: fetch it immediately before uploading with ' +
-      'gog_drive_run { subcommand: "raw", args: ["<fileId>", "--fields=version"] } — it comes back as a JSON string, so pass it on as a number. ' +
+      'Read the version number immediately before uploading with ' +
+      'gog_drive_raw { fileId: "<fileId>", fields: "version" } — it comes back as a JSON string, so pass it on as a number. ' +
       'Conditional replacement refuses Google Workspace files (Docs/Sheets/Slides), which have no replaceable binary content.',
     annotations: { destructiveHint: false, openWorldHint: true },
     inputSchema: z.object({
@@ -70,7 +114,7 @@ export function registerExtraDriveTools(server: McpServer): void {
       replace: z.string().optional().describe('Replace content of an existing Drive file ID (preserves link/permissions). Unconditional unless ifVersion is set.'),
       ifVersion: z.number().int().positive().optional().describe(
         'Replace only if the Drive file is still at this version (requires replace). On mismatch nothing is written and gog reports a conflict — re-read the file and reapply your edit. ' +
-        'Read the current version with gog_drive_run { subcommand: "raw", args: ["<fileId>", "--fields=version"] } — which answers {"version":"35"}, '
+        'Read the current version with gog_drive_raw { fileId: "<fileId>", fields: "version" } — which answers {"version":"35"}, '
         + 'a JSON STRING (the Drive API serializes its int64 fields as strings). Convert it to a number before passing it here, or this param rejects it.',
       ),
       mimeType: z.string().optional().describe('Override MIME type inference'),
@@ -690,5 +734,310 @@ export function registerExtraDriveTools(server: McpServer): void {
     if (max !== undefined) args.push(`--max=${max}`);
     if (noAllDrives) args.push('--no-all-drives');
     return runOrDiagnose(args, { account });
+  });
+
+  // --- gog 0.48: raw, inventory, bulk, changes poll/watch/stop ---
+
+  server.registerTool('gog_drive_raw', {
+    description: 'Dump the raw Google Drive API response (Files.Get) as JSON — the lossless file resource, verbatim. '
+      + 'With no fields, gog requests every field (*) but removes thumbnailLink, webContentLink, exportLinks, '
+      + 'resourceKey, appProperties and properties; naming fields returns exactly those, unredacted. '
+      + 'Use it for fields no other tool surfaces, such as the file\'s version number (fields: "version"). '
+      + 'gog_drive_get is the friendlier view.',
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    inputSchema: z.object({
+      fileId: z.string().describe('File ID'),
+      fields: z.string().optional().describe('Drive API field mask, e.g. "id,name,version" (default: * with the sensitive fields above removed)'),
+      pretty: z.boolean().optional().describe('Pretty-print the JSON (default: compact single line)'),
+      account: accountParam,
+    }),
+  }, async ({ fileId, fields, pretty, account }) => {
+    const args: GogArg[] = ['drive', 'raw', pos(fileId)];
+    if (fields) args.push(`--fields=${fields}`);
+    if (pretty) args.push('--pretty');
+    // Verbatim by contract: see the `lossless` note on runOrDiagnose.
+    return runOrDiagnose(args, { account, lossless: true });
+  });
+
+  server.registerTool('gog_drive_inventory', {
+    description: 'Export a read-only inventory of every file under a folder (path, size, type, owners, modified time), '
+      + 'sorted by path, size or modified time. Shared drives are included unless allDrives is false.',
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    inputSchema: z.object({
+      parent: z.string().optional().describe('Folder ID to start from (default: root)'),
+      depth: z.number().int().min(0).optional().describe('Max depth (0 = unlimited; default: 0)'),
+      max: z.number().int().min(0).optional().describe('Max items to return (0 = unlimited; default: 500)'),
+      sort: z.enum(['path', 'size', 'modified']).optional().describe('Sort key (default: path)'),
+      order: z.enum(['asc', 'desc']).optional().describe('Sort order (default: asc)'),
+      allDrives: z.boolean().optional().describe('Include shared drives (default: true; false = My Drive only)'),
+      account: accountParam,
+    }),
+  }, async ({ parent, depth, max, sort, order, allDrives, account }) => {
+    const args: GogArg[] = ['drive', 'inventory'];
+    if (parent) args.push(`--parent=${parent}`);
+    if (depth !== undefined) args.push(`--depth=${depth}`);
+    if (max !== undefined) args.push(`--max=${max}`);
+    if (sort) args.push(`--sort=${sort}`);
+    if (order) args.push(`--order=${order}`);
+    if (allDrives === false) args.push('--all-drives=false');
+    return runOrDiagnose(args, { account });
+  });
+
+  server.registerTool('gog_drive_bulk_remove_public', {
+    description: 'Remove every "anyone with the link" (public) permission across a folder tree, or from one file. '
+      + 'Everyone who relied on the public link loses access, so this first runs a fresh dry-run of the same command and '
+      + 'a public-only sharing audit of the same scope, and asks the MCP host to show the user a confirmation prompt '
+      + 'listing the permissions it would remove; nothing changes unless they accept. Only permissions set directly on '
+      + 'an item in the scanned tree are removed. An INHERITED public permission is never removed by this call: the file '
+      + 'stays public until the link is removed where it is set (inheritedFrom) — which this removes only if that folder '
+      + 'is itself in the scanned tree, and never on the scan root, a shared drive, or a folder outside the scope. The '
+      + 'prompt lists those separately. With nothing removable it returns without asking.' + CONFIRM_FALLBACK_DESCRIPTION,
+    annotations: { destructiveHint: true, openWorldHint: true },
+    inputSchema: z.object({
+      file: z.string().optional().describe('Update one file ID instead of a folder tree'),
+      parent: z.string().optional().describe('Folder ID to scan (default: root)'),
+      depth: z.number().int().min(0).optional().describe('Max folder depth (0 = unlimited; default: 2)'),
+      max: z.number().int().min(0).optional().describe('Max files/folders to scan (0 = unlimited; default: 500)'),
+      allDrives: z.boolean().optional().describe('Include shared drives (default: true; false = My Drive only)'),
+      account: accountParam,
+      confirmToken: confirmTokenParam,
+    }),
+  }, async ({ file, parent, depth, max, allDrives, account, confirmToken }, ctx) => {
+    const scope: string[] = [];
+    if (file) scope.push(`--file=${file}`);
+    if (parent) scope.push(`--parent=${parent}`);
+    if (depth !== undefined) scope.push(`--depth=${depth}`);
+    if (max !== undefined) scope.push(`--max=${max}`);
+    if (allDrives === false) scope.push('--all-drives=false');
+    const args: GogArg[] = ['drive', 'bulk', 'remove-public', ...scope];
+    // Read on every call: gog's --dry-run only echoes the resolved scope, so the
+    // audit (same scope, same "type is anyone" rule) is what names the
+    // permissions; on the token fallback's phase 2 both are the re-read the
+    // token is checked against.
+    const dry = await runOrDiagnose([...args, '--dry-run'], { account });
+    if (dry.isError) return dry;
+    const audit = await runOrDiagnose(['drive', 'audit', 'sharing', ...scope, '--public-only'], { account });
+    if (audit.isError) return audit;
+    const found = jsonObject(resultText(audit));
+    const readable = Array.isArray(found.findings);
+    const findings = (readable ? found.findings : []) as SharingFinding[];
+    const entry = (f: SharingFinding) => ({
+      file: f.path ?? f.fileName ?? f.fileId,
+      fileId: f.fileId,
+      permissionId: f.permissionId,
+      role: f.role,
+    });
+    // gog's delete loop skips every inherited permission (`if plan.Inherited
+    // { continue }`), so only the directly-set ones are what this removes.
+    const permissions = findings.filter((f) => !f.inherited).map(entry);
+    const removedIds = new Set(permissions.map((p) => p.fileId));
+    const inherited = findings.filter((f) => f.inherited).map((f) => {
+      const from = f.permissionDetails?.inheritedFrom;
+      return {
+        ...entry(f),
+        inheritedFrom: from ?? 'unknown',
+        // Removing the link where it is set ends the inheritance; that only
+        // happens here when the source is itself one of the removals.
+        sourceRemovedToo: from !== undefined && removedIds.has(from),
+      };
+    });
+    const view = {
+      scope: dryRunScope(resultText(dry)),
+      ...(readable ? {} : { audit: 'unreadable: the public permissions in this scope could not be listed' }),
+      publicPermissions: permissions.length,
+      ...(typeof found.scannedFileCount === 'number' ? { scannedFiles: found.scannedFileCount } : {}),
+      ...(typeof found.truncated === 'boolean' ? { truncated: found.truncated } : {}),
+      permissions: permissions.slice(0, BULK_PREVIEW_MAX),
+      ...(permissions.length > BULK_PREVIEW_MAX ? { notShown: permissions.length - BULK_PREVIEW_MAX } : {}),
+      ...(inherited.length > 0 ? {
+        inheritedNotRemoved: inherited.slice(0, BULK_PREVIEW_MAX),
+        ...(inherited.length > BULK_PREVIEW_MAX ? { inheritedNotShown: inherited.length - BULK_PREVIEW_MAX } : {}),
+        inheritedNote: 'These files are public through a folder or shared drive (inheritedFrom) and are NOT changed by this '
+          + 'call; they stay public unless sourceRemovedToo is true. Remove the link where it is set to end it.',
+      } : {}),
+    };
+    // A readable audit with nothing directly set: there is nothing to approve.
+    if (readable && permissions.length === 0) {
+      return rawTextResult(JSON.stringify({ ...view, removed: 0, note: 'No public permission in this scope is set directly on a file, so there is nothing to remove.' }));
+    }
+    const confirmation = await requireDispatchConfirmation(ctx, {
+      action: 'drive.bulk-remove-public',
+      message: 'Review and confirm removing these public ("anyone with the link") permissions — everyone using the link on these files loses access:',
+      confirmationLabel: 'Confirm that these public permissions should be removed now.',
+      details: view,
+      unsupportedNote: 'Ask the user to remove link sharing from Google Drive.',
+      fallback: {
+        args: { file, parent, depth, max, allDrives, account },
+        tool: 'gog_drive_bulk_remove_public',
+        account,
+        confirmToken,
+        // EVERY permission, not the capped preview: one that appears between
+        // the phases is a changed payload.
+        subject: () => ({ target: file ?? parent ?? 'root', payload: { scope: view.scope, permissions, inherited }, preview: view }),
+      },
+    });
+    if (confirmation) return confirmation;
+    return runOrDiagnose([...args, '--force'], { account }); // gog gates this op; without --force the runner's --no-input makes it refuse
+  });
+
+  server.registerTool('gog_drive_bulk_update_role', {
+    description: 'Change the role of every matching Drive permission across a folder tree (or on one file): each '
+      + 'permission whose role is `from` (optionally also of `type`, and/or for `target`) becomes `to`. Raising a role '
+      + '(reader → writer) widens who can edit; lowering one cuts collaborators off. gog cannot list the matches without '
+      + 'acting, so this runs a fresh dry-run of the same command and asks the MCP host to show the user a confirmation '
+      + 'prompt with the change and its resolved scope; nothing changes unless they accept. To see the affected sharing '
+      + 'first, use gog_drive_audit_sharing or gog_drive_audit_user.' + CONFIRM_FALLBACK_DESCRIPTION,
+    annotations: { destructiveHint: true, openWorldHint: true },
+    inputSchema: z.object({
+      from: z.enum(['reader', 'commenter', 'writer']).describe('Current role to match'),
+      to: z.enum(['reader', 'commenter', 'writer']).describe('New role (must differ from from)'),
+      type: z.enum(['user', 'group', 'domain', 'anyone']).optional().describe('Only permissions of this type'),
+      target: z.string().optional().describe('Only permissions for this email or domain'),
+      file: z.string().optional().describe('Update one file ID instead of a folder tree'),
+      parent: z.string().optional().describe('Folder ID to scan (default: root)'),
+      depth: z.number().int().min(0).optional().describe('Max folder depth (0 = unlimited; default: 2)'),
+      max: z.number().int().min(0).optional().describe('Max files/folders to scan (0 = unlimited; default: 500)'),
+      allDrives: z.boolean().optional().describe('Include shared drives (default: true; false = My Drive only)'),
+      account: accountParam,
+      confirmToken: confirmTokenParam,
+    }),
+  }, async ({ from, to, type, target, file, parent, depth, max, allDrives, account, confirmToken }, ctx) => {
+    const args: GogArg[] = ['drive', 'bulk', 'update-role'];
+    if (file) args.push(`--file=${file}`);
+    if (parent) args.push(`--parent=${parent}`);
+    if (depth !== undefined) args.push(`--depth=${depth}`);
+    if (max !== undefined) args.push(`--max=${max}`);
+    if (allDrives === false) args.push('--all-drives=false');
+    args.push(`--from=${from}`, `--to=${to}`);
+    if (type) args.push(`--type=${type}`);
+    if (target) args.push(`--target=${target}`);
+    // Fresh on every call (gog also validates the roles here, before anything is asked).
+    const dry = await runOrDiagnose([...args, '--dry-run'], { account });
+    if (dry.isError) return dry;
+    const view = {
+      change: `${from} → ${to}`,
+      scope: dryRunScope(resultText(dry)),
+      rewrites: `every permission in this scope whose role is ${from}`
+        + (type ? ` and whose type is ${type}` : '')
+        + (target ? ` and that is for ${target}` : '')
+        + ` becomes ${to}`,
+    };
+    const confirmation = await requireDispatchConfirmation(ctx, {
+      action: 'drive.bulk-update-role',
+      message: 'Review and confirm this bulk permission change — it rewrites sharing on every matching file in the scope:',
+      confirmationLabel: 'Confirm that these permission roles should be changed now.',
+      details: view,
+      unsupportedNote: 'Ask the user to change sharing from Google Drive.',
+      fallback: {
+        args: { from, to, type, target, file, parent, depth, max, allDrives, account },
+        tool: 'gog_drive_bulk_update_role',
+        account,
+        confirmToken,
+        subject: () => ({ target: file ?? parent ?? 'root', payload: view, preview: view }),
+      },
+    });
+    if (confirmation) return confirmation;
+    return runOrDiagnose([...args, '--force'], { account }); // gog gates this op; without --force the runner's --no-input makes it refuse
+  });
+
+  server.registerTool('gog_drive_changes_poll', {
+    description: 'Return the Drive changes since the previous call, once (a single poll — never a long-running loop or '
+      + 'a local hook). The cursor persists in a small state file on the gog server, so each call returns only what is '
+      + 'new; the FIRST call for a state file only records the starting point and returns nothing. Without stateFile, '
+      + 'a per-account, per-drive file under the server\'s first GOG_FILE_ROOTS directory is used. '
+      + 'For a cursor you manage yourself, use gog_drive_changes_start_token + gog_drive_changes_list.',
+    // Writes the state file on the gog host (bookkeeping only; nothing on Google changes).
+    annotations: { destructiveHint: false, openWorldHint: true },
+    inputSchema: z.object({
+      stateFile: z.string().optional().describe('JSON file on the gog server that stores the Drive page token. Must be inside GOG_FILE_ROOTS (default ~/gogcli-mcp-files). Default: <first root>/state/drive-changes-<drive|my>-<account>.json'),
+      drive: z.string().optional().describe('Shared drive ID for a shared-drive change log (default: My Drive). Must match the drive the state file was created for.'),
+      filterFile: z.string().optional().describe('Only return changes to this Drive FILE ID (an ID, not a path)'),
+      max: z.number().int().positive().optional().describe('Max changes per API page (default: 100)'),
+      includeRemoved: z.boolean().optional().describe('Include removed changes (default: true)'),
+      account: accountParam,
+    }),
+  }, async ({ stateFile, drive, filterFile, max, includeRemoved, account }) => {
+    const statePath = stateFile !== undefined
+      ? confinePath(stateFile, 'stateFile')
+      : defaultStateFile(`drive-changes-${stateSlug(drive ?? 'my')}`, account);
+    // One iteration, always: --interval/--on-change/--max-iterations=0 would
+    // turn a tool call into a daemon running local shell hooks.
+    const args: GogArg[] = ['drive', 'changes', 'poll', `--state-file=${statePath}`, '--max-iterations=1'];
+    if (drive) args.push(`--drive=${drive}`);
+    if (filterFile) args.push(`--filter-file=${filterFile}`);
+    if (max !== undefined) args.push(`--max=${max}`);
+    if (includeRemoved === false) args.push('--include-removed=false');
+    const result = await runOrDiagnose(args, { account });
+    if (result.isError || resultText(result).trim() !== '') return result;
+    // gog prints nothing for an empty batch.
+    return rawTextResult(JSON.stringify({
+      changes: [],
+      stateFile: statePath,
+      note: 'No new changes since the previous poll (or this was the first poll, which only records the starting point).',
+    }));
+  });
+
+  server.registerTool('gog_drive_changes_watch', {
+    description: 'Register a webhook channel: Google will POST a notification to webhookUrl whenever anything in the '
+      + 'account\'s Drive (or the named shared drive) changes, from the given page token on, until the channel expires or '
+      + 'is stopped with gog_drive_changes_stop (pass the channel id and resourceId this returns). The URL is a third party '
+      + 'learning when the account\'s files change, so this asks the MCP host to show the user a confirmation prompt with '
+      + 'the URL first; nothing is registered unless they accept. Get a token from gog_drive_changes_start_token.'
+      + CONFIRM_FALLBACK_DESCRIPTION,
+    annotations: { destructiveHint: false, openWorldHint: true },
+    inputSchema: z.object({
+      token: z.string().describe('Start page token or next page token to watch from'),
+      webhookUrl: z.string().regex(/^https:\/\/[^/\s]/i, 'webhookUrl must be an absolute HTTPS URL').describe('Absolute HTTPS URL that receives the change notifications'),
+      channelId: z.string().optional().describe('Webhook channel ID (default: generated)'),
+      channelToken: z.string().optional().describe('Opaque token Google echoes in every notification, so the receiver can verify it'),
+      drive: z.string().optional().describe('Shared drive ID for a shared-drive change log (default: My Drive)'),
+      expirationMs: z.number().int().positive().optional().describe('When the channel should expire, as Unix epoch milliseconds (default: Google\'s)'),
+      account: accountParam,
+      confirmToken: confirmTokenParam,
+    }),
+  }, async ({ token, webhookUrl, channelId, channelToken, drive, expirationMs, account, confirmToken }, ctx) => {
+    const args: GogArg[] = ['drive', 'changes', 'watch', `--token=${token}`, `--webhook-url=${webhookUrl}`];
+    if (channelId) args.push(`--channel-id=${channelId}`);
+    if (channelToken) args.push(`--channel-token=${channelToken}`);
+    if (drive) args.push(`--drive=${drive}`);
+    if (expirationMs !== undefined) args.push(`--expiration-ms=${expirationMs}`);
+    const view = {
+      webhookUrl,
+      token,
+      drive: drive ?? 'My Drive',
+      ...(channelId ? { channelId } : {}),
+      ...(channelToken ? { channelToken: 'provided' } : {}),
+      ...(expirationMs !== undefined ? { expiresAt: new Date(expirationMs).toISOString() } : {}),
+    };
+    const confirmation = await requireDispatchConfirmation(ctx, {
+      action: 'drive.changes-watch',
+      message: 'Review and confirm sending this account\'s Drive change notifications to this URL:',
+      confirmationLabel: 'Confirm that Drive should notify this URL of changes.',
+      details: view,
+      unsupportedNote: 'Ask the user to set up the webhook outside this server.',
+      fallback: {
+        args: { token, webhookUrl, channelId, channelToken, drive, expirationMs, account },
+        tool: 'gog_drive_changes_watch',
+        account,
+        confirmToken,
+        // channelToken's VALUE is bound through `args` (both rails bind the
+        // arguments), so the preview need only say one was provided.
+        subject: () => ({ target: webhookUrl, payload: view, preview: view }),
+      },
+    });
+    if (confirmation) return confirmation;
+    return runOrDiagnose(args, { account });
+  });
+
+  server.registerTool('gog_drive_changes_stop', {
+    description: 'Stop a Drive changes webhook channel (from gog_drive_changes_watch), so Google stops notifying its URL.',
+    annotations: { destructiveHint: false, openWorldHint: true },
+    inputSchema: z.object({
+      channelId: z.string().describe('Webhook channel ID'),
+      resourceId: z.string().describe('Webhook resource ID returned by gog_drive_changes_watch'),
+      account: accountParam,
+    }),
+  }, async ({ channelId, resourceId, account }) => {
+    return runOrDiagnose(['drive', 'changes', 'stop', pos(channelId), pos(resourceId)], { account });
   });
 }

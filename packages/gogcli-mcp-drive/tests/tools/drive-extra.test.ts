@@ -190,8 +190,8 @@ describe('gog_drive_upload', () => {
   // No gog read command surfaces the Drive `version` int: driveFileGetFields
   // and info_via_drive.go both omit it, and `drive upload` itself is the only
   // caller that requests it. `drive raw` (fields=*) is the sole way to read it,
-  // and it is reachable only through the gog_drive_run escape hatch — so the
-  // description has to say so or the flag is unusable.
+  // now wrapped as gog_drive_raw — so the description has to say so or the
+  // flag is unusable.
   it('description explains how to obtain the current version', async () => {
     const { McpServer } = await import('@modelcontextprotocol/server');
     const server = new McpServer({ name: 'test', version: '0.0.0' });
@@ -202,9 +202,8 @@ describe('gog_drive_upload', () => {
     });
     registerExtraDriveTools(server);
     const desc = configs.get('gog_drive_upload')?.description ?? '';
-    expect(desc).toMatch(/gog_drive_run/);
-    expect(desc).toMatch(/raw/);
-    expect(desc).toMatch(/--fields=version/);
+    expect(desc).toMatch(/gog_drive_raw/);
+    expect(desc).toMatch(/fields: "version"/);
   });
 });
 
