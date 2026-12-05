@@ -12,10 +12,12 @@ Google Groups [MCP](https://modelcontextprotocol.io) server via [gogcli](https:/
 
 ```bash
 brew install gogcli
-gog auth add your@gmail.com --services groups
+gog auth service-account set you@yourdomain.com --key /path/to/service-account.json
 ```
 
-Groups is **Google Workspace only** (Cloud Identity API). `groups` is an opt-in service, so name it explicitly in `--services`.
+Groups is **Google Workspace only** (Cloud Identity API). gog refuses `groups` in `gog auth add --services`: it works only through a service account with domain-wide delegation, which you configure once, outside this server, with the command above.
+
+This server never takes a key path. The re-auth tools default to the `people` service (gog cannot request a `groups` scope through `gog auth add`, and an empty service list would request every scope).
 
 ## Installation
 
@@ -48,7 +50,7 @@ claude mcp add gogcli-groups -- gogcli-mcp-groups
 
 ## Tools (8)
 
-The auth tools. The re-auth tools (`gog_auth_add_url` → `gog_auth_add_complete`) default `services` to `groups`.
+The auth tools. The re-auth tools (`gog_auth_add_url` → `gog_auth_add_complete`) default `services` to `people` (gog refuses `groups` there; Groups access comes from the service account).
 
 | Tool | Description |
 |------|-------------|

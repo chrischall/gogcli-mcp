@@ -1,6 +1,6 @@
 ---
 name: gogcli-mcp-admin
-description: Use when a Google Workspace administrator asks to list, create, update, suspend or delete users, manage groups and their members, or manage org units. Requires a Workspace admin and a service account with domain-wide delegation. Requires gogcli (`gog`) installed and authorised for the `admin` service.
+description: Use when a Google Workspace administrator asks to list, create, update, suspend or delete users, manage groups and their members, or manage org units. Requires a Workspace admin and a service account with domain-wide delegation. Requires gogcli (`gog`) installed and authorised for the `people` service (Admin itself: `gog auth service-account set <email> --key <sa.json>`).
 ---
 
 # gogcli-mcp-admin
@@ -11,16 +11,16 @@ Google Workspace Admin MCP server via [gogcli](https://github.com/openclaw/gogcl
 
 ## Requirements
 
-- [gogcli](https://github.com/openclaw/gogcli) installed and authenticated: `gog auth add your@gmail.com --services admin`
+- [gogcli](https://github.com/openclaw/gogcli) installed and authenticated: `gog auth service-account set admin@yourdomain.com --key /path/to/service-account.json`
 - Node.js 22 or later
 
 The Admin SDK Directory API needs a **Google Workspace administrator** and, as gog uses it, a service account with domain-wide delegation, configured once outside this server:
 
 ```bash
-gog auth service-account set --key /path/to/service-account.json admin@yourdomain.com
+gog auth service-account set admin@yourdomain.com --key /path/to/service-account.json
 ```
 
-`admin` is an opt-in service, so name it explicitly in `--services`.
+gog refuses `admin` in `gog auth add --services`, so the service account is the only way in. This server never takes a key path. The re-auth tools default to the `people` service (gog cannot request an `admin` scope through `gog auth add`, and an empty service list would request every scope).
 
 ## Setup
 

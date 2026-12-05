@@ -12,7 +12,6 @@ Google Keep [MCP](https://modelcontextprotocol.io) server via [gogcli](https://g
 
 ```bash
 brew install gogcli
-gog auth keep --key /path/to/service-account.json you@yourdomain.com
 ```
 
 Keep is **Google Workspace only**. The Keep API accepts no consumer OAuth: it works only through a service account with domain-wide delegation, which you configure once, outside this server:

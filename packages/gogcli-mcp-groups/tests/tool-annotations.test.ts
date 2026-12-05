@@ -3,7 +3,7 @@ import { registerExtraGroupsTools } from '../src/tools/groups-extra.js';
 import { describeToolAnnotations, LOCAL_AUTH_TOOLS } from '../../gogcli-mcp/tests/support/tool-annotations.js';
 
 // The same registrar list src/index.ts hands to runMcp.
-describeToolAnnotations([authToolsFor('groups'), registerExtraGroupsTools] as never, {
+describeToolAnnotations([authToolsFor('people'), registerExtraGroupsTools] as never, {
   tools: 8,
   destructive: 3,
   local: [...LOCAL_AUTH_TOOLS],

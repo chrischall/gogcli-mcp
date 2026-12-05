@@ -9,5 +9,5 @@ await bootstrapGogAuth();
 await runMcp({
   name: 'gogcli-admin',
   version: VERSION,
-  tools: [authToolsFor('admin'), registerExtraAdminTools],
+  tools: [authToolsFor('people'), registerExtraAdminTools],
 });

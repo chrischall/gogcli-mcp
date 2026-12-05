@@ -1,6 +1,6 @@
 ---
 name: gogcli-mcp-groups
-description: Use when the user asks which Google Groups exist in their Workspace organization or who belongs to a group. Requires a Google Workspace account. Requires gogcli (`gog`) installed and authorised for the `groups` service.
+description: Use when the user asks which Google Groups exist in their Workspace organization or who belongs to a group. Requires a Google Workspace account. Requires gogcli (`gog`) installed and authorised for the `people` service (Groups itself: `gog auth service-account set <email> --key <sa.json>`).
 ---
 
 # gogcli-mcp-groups
@@ -11,10 +11,16 @@ Google Groups MCP server via [gogcli](https://github.com/openclaw/gogcli) — au
 
 ## Requirements
 
-- [gogcli](https://github.com/openclaw/gogcli) installed and authenticated: `gog auth add your@gmail.com --services groups`
+- [gogcli](https://github.com/openclaw/gogcli) installed and authenticated: `gog auth service-account set you@yourdomain.com --key /path/to/service-account.json`
 - Node.js 22 or later
 
-Groups is **Google Workspace only** (Cloud Identity API). `groups` is an opt-in service, so name it explicitly in `--services`.
+Groups is **Google Workspace only** (Cloud Identity API). gog refuses `groups` in `gog auth add --services`: it works only through a service account with domain-wide delegation, configured once outside this server:
+
+```bash
+gog auth service-account set you@yourdomain.com --key /path/to/service-account.json
+```
+
+This server never takes a key path. The re-auth tools default to the `people` service (gog cannot request a `groups` scope through `gog auth add`, and an empty service list would request every scope).
 
 ## Setup
 

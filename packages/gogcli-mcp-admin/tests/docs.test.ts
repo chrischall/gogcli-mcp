@@ -11,7 +11,7 @@ const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8'
 async function liveToolNames(): Promise<string[]> {
   // The same registrar list src/index.ts hands to runMcp.
   const harness = await createTestHarness((server) => {
-    authToolsFor('admin')(server as never);
+    authToolsFor('people')(server as never);
     registerExtraAdminTools(server as never);
   });
   const names = (await harness.listTools()).map((t) => t.name);

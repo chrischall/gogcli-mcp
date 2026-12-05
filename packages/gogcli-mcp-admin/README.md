@@ -12,16 +12,15 @@ Google Workspace Admin [MCP](https://modelcontextprotocol.io) server via [gogcli
 
 ```bash
 brew install gogcli
-gog auth add your@gmail.com --services admin
 ```
 
 The Admin SDK Directory API needs a **Google Workspace administrator** and, as gog uses it, a service account with domain-wide delegation, configured once outside this server:
 
 ```bash
-gog auth service-account set --key /path/to/service-account.json admin@yourdomain.com
+gog auth service-account set admin@yourdomain.com --key /path/to/service-account.json
 ```
 
-`admin` is an opt-in service, so name it explicitly in `--services`.
+gog refuses `admin` in `gog auth add --services`, so the service account is the only way in. This server never takes a key path. The re-auth tools default to the `people` service (gog cannot request an `admin` scope through `gog auth add`, and an empty service list would request every scope).
 
 ## Installation
 
@@ -54,7 +53,7 @@ claude mcp add gogcli-admin -- gogcli-mcp-admin
 
 ## Tools (8)
 
-The auth tools. The re-auth tools (`gog_auth_add_url` → `gog_auth_add_complete`) default `services` to `admin`.
+The auth tools. The re-auth tools (`gog_auth_add_url` → `gog_auth_add_complete`) default `services` to `people` (gog refuses `admin` there; Admin access comes from the service account).
 
 | Tool | Description |
 |------|-------------|

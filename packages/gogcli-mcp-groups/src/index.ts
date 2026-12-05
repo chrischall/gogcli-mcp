@@ -9,5 +9,5 @@ await bootstrapGogAuth();
 await runMcp({
   name: 'gogcli-groups',
   version: VERSION,
-  tools: [authToolsFor('groups'), registerExtraGroupsTools],
+  tools: [authToolsFor('people'), registerExtraGroupsTools],
 });

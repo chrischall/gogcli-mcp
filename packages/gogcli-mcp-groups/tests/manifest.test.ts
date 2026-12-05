@@ -8,7 +8,7 @@ describe('manifest.json', () => {
   it('lists exactly the tools src/index.ts registers', async () => {
     // The same registrar list src/index.ts hands to runMcp.
     const harness = await createTestHarness((server) => {
-      authToolsFor('groups')(server as never);
+      authToolsFor('people')(server as never);
       registerExtraGroupsTools(server as never);
     });
     const names = (await harness.listTools()).map((t) => t.name);
