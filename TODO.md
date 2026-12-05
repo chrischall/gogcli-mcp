@@ -2,29 +2,19 @@
 
 Remaining Google services exposed by `gog` that don't yet have dedicated MCP coverage. Each entry sketches scope, fit, and prerequisites for adding it.
 
-## High-value next candidates
-
-### Chat → new sub-package `gogcli-mcp-chat`
-
-Google Chat is the closest analog to gmail in shape (messages/threads/spaces) and is the highest-leverage missing service. Agents that already know how to summarize emails and reply could do the same in Chat with minimal additional skill development.
-
-- **`gog chat`** subcommands to verify with `gog chat --help`:
-  - `spaces` (list, get, create) — DMs, group chats, named spaces
-  - `messages` (list, get, send, update, delete) — text and card messages
-  - `members` (list, add, remove) — space membership
-  - `attachments` — read/download files attached to messages
-  - `search` — across accessible spaces
-- **Tool count estimate:** ~18–22 dedicated + `gog_chat_run` escape hatch.
-- **Notable**: card/rich messaging support may need a JSON-string param like `--card-json`.
-- **Pattern**: mirror `gogcli-mcp-gmail` — focused sub-package with dedicated tools per common operation.
-
 ## Lower priority
 
 ### Done: Tasks, Forms, Keep, Photos, YouTube, Search Console, Sites, Groups, Admin, AdSense, Analytics
 
 Each now has its own sub-package (`packages/gogcli-mcp-<service>`) wrapping every `gog <service>` command in gog 0.48.2, plus a `gog_<service>_run` escape hatch in base (Forms also has base reads). Keep, Groups and Admin are Workspace-only and need a service account with domain-wide delegation; see `docs/auth-scopes.md`.
 
-Still unwrapped in the in-scope services (owner to decide): classroom `guardians*`, `guardian-invitations*`, `materials*`, `courses join|leave|url`, `*assignees`; drive `raw`, `inventory`, `bulk *`, `changes watch|poll|serve|stop`; docs `comments poll`; gmail `settings forwarding|delegates|autoforward|watch|filters export`, `track *` (mostly refused on purpose); top-level `people`/`meet`/`zoom`/`backup`/`config`.
+With the exceptions below, every `gog` command in those services, plus classroom guardians/guardian invitations/materials/`courses join|leave|url`/assignees, drive `raw`/`inventory`/`bulk`/`changes watch|poll|stop`, docs `comments poll`, gmail `settings forwarding|delegates|autoforward|watch|filters export` and `track`, and the top-level `backup` and `config` commands (their own packages, `gogcli-mcp-backup` and `gogcli-mcp-config`), now has a dedicated tool. (`people`, `meet` and `zoom` were already wrapped.)
+
+Deliberately **not** wrapped, and refused in the `_run` hatches:
+
+- `drive changes serve`, `gmail settings watch serve`, `gmail settings watch pull` — long-running servers/consumers that execute local hooks (`--on-change`/`--on-new`); an MCP tool call cannot host them. The poll tools are one-shot instead (`--max-iterations=1`, state file under the file root).
+- `gmail track key rotate` — re-deploys the tracking Worker with wrangler; with `--no-deploy` it breaks every existing tracker until a manual deploy. Likewise `gog_gmail_track_setup` never passes `--deploy`.
+- The flags `--on-change`, `--on-new`, `--deploy` and `--show-secrets` are exposed on no tool.
 
 ### Apps Script → developer niche
 

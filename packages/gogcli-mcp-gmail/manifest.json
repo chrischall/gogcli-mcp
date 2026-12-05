@@ -341,6 +341,78 @@
       "description": "Resend the verification email for a send-as alias"
     },
     {
+      "name": "gog_gmail_forwarding_list",
+      "description": "List the account's forwarding addresses and their verification status"
+    },
+    {
+      "name": "gog_gmail_forwarding_get",
+      "description": "Get one forwarding address and its verification status"
+    },
+    {
+      "name": "gog_gmail_forwarding_create",
+      "description": "Add a forwarding address (Google emails it a verification request; asks the user first)"
+    },
+    {
+      "name": "gog_gmail_forwarding_delete",
+      "description": "Remove a forwarding address"
+    },
+    {
+      "name": "gog_gmail_autoforward_get",
+      "description": "Get the auto-forwarding setting"
+    },
+    {
+      "name": "gog_gmail_autoforward_update",
+      "description": "Turn auto-forwarding on or off, or change its destination or disposition (enabling or redirecting asks the user first)"
+    },
+    {
+      "name": "gog_gmail_delegates_list",
+      "description": "List the delegates who can access this mailbox"
+    },
+    {
+      "name": "gog_gmail_delegates_get",
+      "description": "Get one delegate and its verification status"
+    },
+    {
+      "name": "gog_gmail_delegates_add",
+      "description": "Grant another person access to this mailbox (asks the user first)"
+    },
+    {
+      "name": "gog_gmail_delegates_remove",
+      "description": "Remove a delegate's access to this mailbox"
+    },
+    {
+      "name": "gog_gmail_filters_export",
+      "description": "Export every filter as Gmail-importable XML or JSON, as text or to a server-side file"
+    },
+    {
+      "name": "gog_gmail_watch_start",
+      "description": "Start a Gmail push watch to a Pub/Sub topic (asks the user first)"
+    },
+    {
+      "name": "gog_gmail_watch_status",
+      "description": "Show the stored Gmail watch state (secrets masked)"
+    },
+    {
+      "name": "gog_gmail_watch_renew",
+      "description": "Renew the Gmail watch"
+    },
+    {
+      "name": "gog_gmail_watch_stop",
+      "description": "Stop the Gmail watch and clear its stored state"
+    },
+    {
+      "name": "gog_gmail_track_status",
+      "description": "Show the email open-tracking configuration (never key values)"
+    },
+    {
+      "name": "gog_gmail_track_opens",
+      "description": "Query recorded opens from the tracking Worker"
+    },
+    {
+      "name": "gog_gmail_track_setup",
+      "description": "Point open tracking at an already-deployed tracking Worker (never deploys)"
+    },
+    {
       "name": "gog_upload_slots",
       "description": "Get signed upload URLs so a hosted (remote) server can receive files you hold; pass the returned blobKeys to the tool that takes the file"
     }

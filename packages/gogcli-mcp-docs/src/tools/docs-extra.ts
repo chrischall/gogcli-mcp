@@ -1,4 +1,6 @@
+import { join } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/server';
+import { rawTextResult, readEnvVar } from '@chrischall/mcp-utils';
 import { z } from 'zod';
 import {
   accountParam,
@@ -8,6 +10,7 @@ import {
   payloadArg,
   pos,
   confinePath,
+  fileRoots,
   assertOneFileSource,
   confineUploadPath,
   readBlobFiles,
@@ -25,6 +28,35 @@ import type { GogArg } from '../../../gogcli-mcp/src/lib.js';
 
 const URL_ALTERNATIVE = 'or pass a public HTTPS image `url`';
 const IMAGE_BLOB_NOTE = ' On a hosted deployment, where no path on your machine exists, upload the image with gog_upload_slots and pass blobKeys instead of file.';
+
+/** A filesystem-safe component of a default poll-state filename. */
+export function stateSlug(value: string): string {
+  return value.replace(/[^A-Za-z0-9._@-]/g, '_');
+}
+
+/**
+ * The Doc ID gog will act on: a docs.google.com / drive.google.com URL is
+ * reduced to its ID the way gog's normalizeGoogleID does, so the same doc
+ * passed as a URL and as an ID shares one default poll-state file.
+ */
+export function googleDocId(input: string): string {
+  const s = input.trim();
+  let u: URL;
+  try {
+    u = new URL(s);
+  } catch {
+    return s;
+  }
+  const host = u.hostname.toLowerCase().replace(/^www\./, '');
+  if (host !== 'docs.google.com' && host !== 'drive.google.com') return s;
+  const queryId = host === 'drive.google.com' ? u.searchParams.get('id') : null;
+  if (queryId) return queryId;
+  const parts = u.pathname.replace(/^\/+|\/+$/g, '').split('/');
+  for (let i = 0; i + 1 < parts.length; i++) {
+    if (parts[i] === 'd' && parts[i + 1] !== '') return parts[i + 1]!;
+  }
+  return s;
+}
 
 /** A Doc's title from `gog docs info`, for a comment's prompt. Unreadable output names nothing. */
 export function docTitle(raw: string): string | undefined {
@@ -593,6 +625,43 @@ export function registerExtraDocsTools(server: McpServer): void {
     if (normalizeWhitespace) args.push('--normalize-whitespace');
     if (tab) args.push(`--tab=${tab}`);
     return runOrDiagnose(args, { account });
+  });
+
+  server.registerTool('gog_docs_comments_poll', {
+    description: 'Return the comments added or modified on a Google Doc since the previous call, once (a single poll — '
+      + 'never a long-running loop or a local hook). A watermark persists in a small state file on the gog server, so '
+      + 'each call returns only what is new; the FIRST call for a state file only records the starting point and returns '
+      + 'nothing. Without stateFile, a per-doc, per-account file under the server\'s first GOG_FILE_ROOTS directory is used '
+      + '(a separate one when includeResolved is set: gog refuses a state file kept with the other setting). '
+      + 'Each comment is one JSON line. For a one-off listing use gog_docs_comments_list with since.',
+    // Writes the state file on the gog host (bookkeeping only; nothing on Google changes).
+    annotations: { destructiveHint: false, openWorldHint: true },
+    inputSchema: z.object({
+      docId: z.string().describe('Doc ID (from the URL) or the Doc URL'),
+      includeResolved: z.boolean().optional().describe('Include resolved comments (default: false). Must match the setting the state file was created with.'),
+      max: z.number().int().positive().optional().describe('Max comments per API page (default: 100)'),
+      stateFile: z.string().optional().describe('JSON file on the gog server that stores the comment watermark. Must be inside GOG_FILE_ROOTS (default ~/gogcli-mcp-files). Default: <first root>/state/docs-comments-<docId>[-resolved]-<account>.json'),
+      account: accountParam,
+    }),
+  }, async ({ docId, includeResolved, max, stateFile, account }) => {
+    const statePath = stateFile !== undefined
+      ? confinePath(stateFile, 'stateFile')
+      : join(fileRoots()[0]!, 'state',
+        `docs-comments-${stateSlug(googleDocId(docId))}${includeResolved ? '-resolved' : ''}-${stateSlug(account ?? readEnvVar('GOG_ACCOUNT') ?? 'default')}.json`);
+    // One iteration, always: --interval/--on-new/--max-iterations=0 would turn
+    // a tool call into a daemon running local shell hooks.
+    const args: GogArg[] = ['docs', 'comments', 'poll', `--state-file=${statePath}`, '--max-iterations=1'];
+    if (includeResolved) args.push('--include-resolved');
+    if (max !== undefined) args.push(`--max=${max}`);
+    args.push(pos(docId));
+    const result = await runOrDiagnose(args, { account });
+    if (result.isError || resultText(result).trim() !== '') return result;
+    // gog prints nothing when no comment is new.
+    return rawTextResult(JSON.stringify({
+      comments: [],
+      stateFile: statePath,
+      note: 'No new or modified comments since the previous poll (or this was the first poll, which only records the starting point).',
+    }));
   });
 
   server.registerTool('gog_docs_find_range', {

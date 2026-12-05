@@ -3,7 +3,7 @@
 > [!WARNING]
 > **AI-developed project.** This codebase was built and is actively maintained by [Claude Code](https://www.anthropic.com/claude). Review all code and tool permissions before use.
 
-Extended Google Docs [MCP](https://modelcontextprotocol.io) server via [gogcli](https://github.com/openclaw/gogcli). Includes auth tools plus 69 additional dedicated Docs tools for editing, exporting, comments, and more.
+Extended Google Docs [MCP](https://modelcontextprotocol.io) server via [gogcli](https://github.com/openclaw/gogcli). Includes auth tools plus 70 additional dedicated Docs tools for editing, exporting, comments, and more.
 
 ## Requirements
 
@@ -44,9 +44,9 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 claude mcp add gogcli-docs -- gogcli-mcp-docs
 ```
 
-## Extra Docs Tools (69)
+## Extra Docs Tools (70)
 
-Plus 8 auth tools, 7 base Docs tools (info, cat, create, write, find-replace, structure, run) and `gog_upload_slots` — 85 in all. The table below covers the most-used; `manifest.json` lists every one.
+Plus 8 auth tools, 7 base Docs tools (info, cat, create, write, find-replace, structure, run) and `gog_upload_slots` — 86 in all. The table below covers the most-used; `manifest.json` lists every one.
 
 | Tool | Description |
 |------|-------------|
@@ -69,6 +69,7 @@ Plus 8 auth tools, 7 base Docs tools (info, cat, create, write, find-replace, st
 | `gog_docs_comments_reply` | Reply to a comment |
 | `gog_docs_comments_resolve` | Resolve a comment |
 | `gog_docs_comments_delete` | Delete a comment |
+| `gog_docs_comments_poll` | Return comments added or modified since the previous call (one poll; a state file keeps the watermark) |
 
 ## Known limitations: `gog_docs_append` with `markdown: true`
 

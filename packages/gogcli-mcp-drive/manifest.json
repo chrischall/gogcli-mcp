@@ -286,6 +286,34 @@
       "description": "Audit Drive permissions granted to a specific user (no mutation)"
     },
     {
+      "name": "gog_drive_raw",
+      "description": "Dump the raw Drive API file resource (Files.Get) as lossless JSON, e.g. to read its version number"
+    },
+    {
+      "name": "gog_drive_inventory",
+      "description": "Export a read-only inventory of every file under a folder, sorted by path, size or modified time"
+    },
+    {
+      "name": "gog_drive_bulk_remove_public",
+      "description": "Remove every public (anyone-with-the-link) permission across a folder tree or one file, after the user confirms the listed permissions"
+    },
+    {
+      "name": "gog_drive_bulk_update_role",
+      "description": "Change the role of every matching permission across a folder tree or one file, after the user confirms a fresh dry-run"
+    },
+    {
+      "name": "gog_drive_changes_poll",
+      "description": "Return the Drive changes since the previous call (one poll; the cursor persists in a state file)"
+    },
+    {
+      "name": "gog_drive_changes_watch",
+      "description": "Register a webhook channel that notifies an HTTPS URL of Drive changes, after the user confirms the URL"
+    },
+    {
+      "name": "gog_drive_changes_stop",
+      "description": "Stop a Drive changes webhook channel"
+    },
+    {
       "name": "gog_upload_slots",
       "description": "Get signed upload URLs so a hosted (remote) server can receive files you hold; pass the returned blobKeys to the tool that takes the file"
     }

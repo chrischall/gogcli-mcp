@@ -53,6 +53,7 @@ Extended Google Docs MCP server via [gogcli](https://github.com/openclaw/gogcli)
 | `gog_docs_comments_reply` | Reply to a comment |
 | `gog_docs_comments_resolve` | Resolve a comment |
 | `gog_docs_comments_delete` | Delete a comment |
+| `gog_docs_comments_poll` | Return comments added or modified since the previous call (one poll; a state file keeps the watermark) |
 
 Plus the remaining extra tools (see `manifest.json`), 8 auth tools, 7 base Docs tools and `gog_upload_slots`.
 

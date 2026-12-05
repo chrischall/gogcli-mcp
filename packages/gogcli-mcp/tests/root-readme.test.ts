@@ -24,7 +24,7 @@ describe('root README Packages table', () => {
   const packages = workspacePackages();
 
   it('covers every workspace package', () => {
-    expect(packages.length).toBe(21);
+    expect(packages.length).toBe(23);
   });
 
   it.each(packages)('%s has a row whose count matches its manifest', (name) => {

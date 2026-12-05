@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { accountParam, runOrDiagnose, registerRunTool, pageTokenParam, pageAliasParam, resolvePageToken} from './utils.js';
 import { pos } from '../argv.js';
 import type { GogArg } from '../runner.js';
-import { bodyPreview, CONFIRM_FALLBACK_DESCRIPTION, confirmTokenParam, flagValue, gatedElsewhere, hasCommandWord, refusedInRun, requireDispatchConfirmation, resultText } from '../dispatch-confirmation.js';
+import { bodyPreview, CONFIRM_FALLBACK_DESCRIPTION, confirmTokenParam, flagValue, flagValues, gatedElsewhere, hasCommandWord, refusedInRun, requireDispatchConfirmation, resultText } from '../dispatch-confirmation.js';
 
 // gog's spellings (internal/cmd/classroom*.go; aliases per `gog schema` 0.41.0),
 // each alias mapped to the resource it names.
@@ -13,7 +13,8 @@ const CLASSROOM_UPDATE_WORDS = new Set(['update', 'edit', 'set']);
 const CLASSROOM_RETURN_WORDS = new Set(['return', 'send']);
 const CLASSROOM_ASSIGNEE_WORDS = new Set(['assignees', 'assign']);
 const CLASSROOM_JOIN_WORDS = new Set(['join', 'enroll']);
-type ClassroomGroup = 'courses' | 'announcements' | 'invitations' | 'coursework' | 'materials' | 'students' | 'teachers' | 'submissions' | 'guardian-invitations';
+const CLASSROOM_LEAVE_WORDS = new Set(['leave', 'unenroll']);
+type ClassroomGroup = 'courses' | 'announcements' | 'invitations' | 'coursework' | 'materials' | 'students' | 'teachers' | 'submissions' | 'guardian-invitations' | 'guardians';
 const CLASSROOM_GROUPS: Record<string, ClassroomGroup> = {
   courses: 'courses', course: 'courses',
   announcements: 'announcements', announcement: 'announcements', ann: 'announcements',
@@ -24,25 +25,55 @@ const CLASSROOM_GROUPS: Record<string, ClassroomGroup> = {
   teachers: 'teachers', teacher: 'teachers',
   submissions: 'submissions', submission: 'submissions',
   'guardian-invitations': 'guardian-invitations', 'guardian-invites': 'guardian-invitations',
+  guardians: 'guardians', guardian: 'guardians',
 };
 
-/**
- * True when forwarded flags publish existing work to students: state
- * PUBLISHED publishes now; a schedule publishes then (a scheduled item is a
- * draft that publishes itself). A text edit or a return to DRAFT is neither.
- */
-function publishesToStudents(args: readonly string[]): boolean {
-  return flagValue(args, 'state')?.toUpperCase() === 'PUBLISHED' || flagValue(args, 'scheduled') !== undefined;
-}
+// One definition of "reaches students", shared by gog_classroom_run's vet and
+// the dedicated tools in gogcli-mcp-classroom (exported through lib.js), so the
+// refusal and the gate cannot drift. Pass `undefined` for a value not sent.
 
 /** True when a create reaches students: anything but an unscheduled DRAFT (gog's default state is PUBLISHED). */
-function createsVisibleWork(args: readonly string[]): boolean {
-  return flagValue(args, 'state')?.toUpperCase() !== 'DRAFT' || flagValue(args, 'scheduled') !== undefined;
+export function classroomCreatePublishes(state: string | undefined, scheduled: string | undefined): boolean {
+  return state?.toUpperCase() !== 'DRAFT' || scheduled !== undefined;
+}
+
+/**
+ * True when an update publishes existing work to students: state PUBLISHED
+ * publishes now; a schedule publishes then (a scheduled item is a draft that
+ * publishes itself). A text edit or a return to DRAFT is neither.
+ */
+export function classroomUpdatePublishes(state: string | undefined, scheduled: string | undefined): boolean {
+  return state?.toUpperCase() === 'PUBLISHED' || scheduled !== undefined;
 }
 
 /** True when an assignees change shows an item to more students: ALL_STUDENTS or an added student. Removing students only narrows it. */
-function widensAssignees(args: readonly string[]): boolean {
-  return flagValue(args, 'mode')?.toUpperCase() === 'ALL_STUDENTS' || flagValue(args, 'add-student') !== undefined;
+export function classroomAssigneesWiden(mode: string | undefined, addStudents: readonly string[] | undefined): boolean {
+  return mode?.toUpperCase() === 'ALL_STUDENTS' || (addStudents?.length ?? 0) > 0;
+}
+
+/**
+ * Every value forwarded for `--name`, or `[undefined]` when it is absent. gog
+ * reads the LAST of a repeated flag, so a refusing vet asks whether ANY
+ * combination of the forwarded values reaches students.
+ */
+function occurrences(args: readonly string[], name: string): Array<string | undefined> {
+  const values = flagValues(args, name);
+  return values.length > 0 ? values : [undefined];
+}
+
+function anyCombination(args: readonly string[], test: (state: string | undefined, scheduled: string | undefined) => boolean): boolean {
+  const schedules = occurrences(args, 'scheduled');
+  return occurrences(args, 'state').some((state) => schedules.some((scheduled) => test(state, scheduled)));
+}
+
+const publishesToStudents = (args: readonly string[]) => anyCombination(args, classroomUpdatePublishes);
+const createsVisibleWork = (args: readonly string[]) => anyCombination(args, classroomCreatePublishes);
+const widensAssignees = (args: readonly string[]) =>
+  occurrences(args, 'mode').some((mode) => classroomAssigneesWiden(mode, flagValues(args, 'add-student')));
+
+/** True when any forwarded `--user` names someone other than the caller (gog's default, and `me`, is the caller). */
+function namesSomeoneElse(args: readonly string[]): boolean {
+  return flagValues(args, 'user').some((user) => user.toLowerCase() !== 'me');
 }
 
 /**
@@ -62,11 +93,9 @@ export function vetClassroomRun(subcommand: string, args: readonly string[]): st
   const create = hasCommandWord(args, CLASSROOM_CREATE_WORDS);
   const update = hasCommandWord(args, CLASSROOM_UPDATE_WORDS);
   const remove = hasCommandWord(args, CLASSROOM_DELETE_WORDS);
-  const widenedAssignees = (): string | undefined => {
+  const widenedAssignees = (tool: string): string | undefined => {
     const word = hasCommandWord(args, CLASSROOM_ASSIGNEE_WORDS);
-    return word && widensAssignees(args)
-      ? refusedInRun(what(word), via, 'shows it to more students', 'Ask the user to change who it is assigned to from Classroom.')
-      : undefined;
+    return word && widensAssignees(args) ? gatedElsewhere(what(word), via, 'shows it to more students', tool) : undefined;
   };
   switch (group) {
     case 'courses': {
@@ -75,11 +104,15 @@ export function vetClassroomRun(subcommand: string, args: readonly string[]): st
       // create call as the gated roster adds (fleet-audit #1191); joining as
       // yourself (gog's default --user=me) reaches nobody else.
       const join = hasCommandWord(args, CLASSROOM_JOIN_WORDS);
-      const user = flagValue(args, 'user');
-      if (join && user !== undefined && user.toLowerCase() !== 'me') {
-        return flagValue(args, 'role')?.toLowerCase() === 'teacher'
-          ? gatedElsewhere(what(join), via, "gives someone a teacher's access to a class and its roster", 'gog_classroom_teachers_add')
-          : gatedElsewhere(what(join), via, 'enrols someone in a class', 'gog_classroom_students_add');
+      if (join && namesSomeoneElse(args)) {
+        return flagValues(args, 'role').some((role) => role.toLowerCase() === 'teacher')
+          ? gatedElsewhere(what(join), via, "gives someone a teacher's access to a class and its roster", 'gog_classroom_courses_join')
+          : gatedElsewhere(what(join), via, 'enrols someone in a class', 'gog_classroom_courses_join');
+      }
+      // `courses leave|unenroll --user=<someone>` takes someone else out of it.
+      const leave = hasCommandWord(args, CLASSROOM_LEAVE_WORDS);
+      if (leave && namesSomeoneElse(args)) {
+        return gatedElsewhere(what(leave), via, 'removes someone from a class', 'gog_classroom_courses_leave');
       }
       // `courses update --owner` hands the course to someone else (#1258).
       if (update && flagValue(args, 'owner') !== undefined) {
@@ -90,7 +123,7 @@ export function vetClassroomRun(subcommand: string, args: readonly string[]): st
     case 'announcements':
       if (create) return gatedElsewhere(what(create), via, 'posts to a class', 'gog_classroom_announcements_create');
       if (update && publishesToStudents(args)) return gatedElsewhere(what(update), via, 'publishes an announcement to a class', 'gog_classroom_announcements_update');
-      return widenedAssignees();
+      return widenedAssignees('gog_classroom_announcements_assignees');
     case 'invitations':
       return create ? gatedElsewhere(what(create), via, 'invites someone to a class', 'gog_classroom_invitations_create') : undefined;
     case 'coursework':
@@ -99,14 +132,11 @@ export function vetClassroomRun(subcommand: string, args: readonly string[]): st
       if (create && createsVisibleWork(args)) return gatedElsewhere(what(create), via, 'posts coursework to a class', 'gog_classroom_coursework_create');
       if (remove) return gatedElsewhere(what(remove), via, 'deletes coursework and every submission to it', 'gog_classroom_coursework_delete');
       if (update && publishesToStudents(args)) return gatedElsewhere(what(update), via, 'publishes work to students', 'gog_classroom_coursework_update');
-      return widenedAssignees();
+      return widenedAssignees('gog_classroom_coursework_assignees');
     case 'materials':
-      // No dedicated tool updates materials, so publishing one is refused
-      // outright rather than sent to a gated tool.
-      if (create && createsVisibleWork(args)) {
-        return refusedInRun(what(create), via, 'publishes material to students', 'Create it with --state=DRAFT and no --scheduled; ask the user to publish it from Classroom.');
-      }
-      if (update && publishesToStudents(args)) return refusedInRun(what(update), via, 'publishes material to students', 'Ask the user to publish it from Classroom.');
+      if (create && createsVisibleWork(args)) return gatedElsewhere(what(create), via, 'publishes material to students', 'gog_classroom_materials_create');
+      if (remove) return gatedElsewhere(what(remove), via, 'deletes course material for good', 'gog_classroom_materials_delete');
+      if (update && publishesToStudents(args)) return gatedElsewhere(what(update), via, 'publishes material to students', 'gog_classroom_materials_update');
       return undefined;
     case 'students':
       return create ? gatedElsewhere(what(create), via, 'enrols someone in a class', 'gog_classroom_students_add') : undefined;
@@ -117,7 +147,9 @@ export function vetClassroomRun(subcommand: string, args: readonly string[]): st
       return word ? gatedElsewhere(what(word), via, 'returns work to a student, who is notified', 'gog_classroom_submissions_return') : undefined;
     }
     case 'guardian-invitations':
-      return create ? refusedInRun(what(create), via, 'emails a guardian invitation', 'Ask the user to invite the guardian from Classroom.') : undefined;
+      return create ? gatedElsewhere(what(create), via, 'emails a guardian invitation', 'gog_classroom_guardian_invitations_create') : undefined;
+    case 'guardians':
+      return remove ? gatedElsewhere(what(remove), via, "removes a guardian's access to a student's Classroom summaries", 'gog_classroom_guardians_delete') : undefined;
   }
 }
 

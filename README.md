@@ -16,11 +16,11 @@ A monorepo of [Model Context Protocol](https://modelcontextprotocol.io) servers 
 |---------|-------|-------------|
 | [gogcli-mcp](packages/gogcli-mcp) | 129 | All services — common subset of Sheets, Docs, Gmail, Calendar, Drive, Slides, Classroom, Tasks, Contacts, Chat, Forms, Apps Script, plus a `gog_<service>_run` escape hatch per service (incl. Keep, Photos, YouTube, Search Console, Sites, Groups, Admin, AdSense, Analytics) |
 | [gogcli-mcp-sheets](packages/gogcli-mcp-sheets) | 80 | Auth + full Sheets (tabs, formatting, named ranges, tables, charts, data sources, …) |
-| [gogcli-mcp-docs](packages/gogcli-mcp-docs) | 85 | Auth + full Docs (insert, export, sed, comments, tables, tabs, headers, batches, …) |
-| [gogcli-mcp-drive](packages/gogcli-mcp-drive) | 51 | Auth + full Drive (upload/download, permissions, comments, revisions, shared drives, labels) |
+| [gogcli-mcp-docs](packages/gogcli-mcp-docs) | 86 | Auth + full Docs (insert, export, sed, comments, tables, tabs, headers, batches, …) |
+| [gogcli-mcp-drive](packages/gogcli-mcp-drive) | 58 | Auth + full Drive (upload/download, permissions, comments, revisions, shared drives, labels) |
 | [gogcli-mcp-slides](packages/gogcli-mcp-slides) | 57 | Auth + full Slides (authoring, tables, elements, templates, thumbnails) |
-| [gogcli-mcp-classroom](packages/gogcli-mcp-classroom) | 52 | Auth + full Classroom (courses, rosters, coursework, submissions, announcements, topics) |
-| [gogcli-mcp-gmail](packages/gogcli-mcp-gmail) | 63 | Auth + full Gmail (threads, labels, drafts, attachments, filters, send-as, bulk operations) |
+| [gogcli-mcp-classroom](packages/gogcli-mcp-classroom) | 68 | Auth + full Classroom (courses, rosters, coursework, submissions, announcements, topics) |
+| [gogcli-mcp-gmail](packages/gogcli-mcp-gmail) | 81 | Auth + full Gmail (threads, labels, drafts, attachments, filters, send-as, bulk operations) |
 | [gogcli-mcp-contacts](packages/gogcli-mcp-contacts) | 31 | Auth + Contacts and the People API (Workspace directory search) |
 | [gogcli-mcp-calendar](packages/gogcli-mcp-calendar) | 47 | Auth + Calendar (events, focus time, working location, propose-time, conflicts) + Meet spaces |
 | [gogcli-mcp-maps](packages/gogcli-mcp-maps) | 15 | Auth + Google Places lookups and trip stops as pins on a map (KML/CSV in Drive for My Maps) |
@@ -35,6 +35,8 @@ A monorepo of [Model Context Protocol](https://modelcontextprotocol.io) servers 
 | [gogcli-mcp-admin](packages/gogcli-mcp-admin) | 23 | Auth + Workspace Admin directory (users, groups, group members, org units; Workspace admin only) |
 | [gogcli-mcp-adsense](packages/gogcli-mcp-adsense) | 34 | Auth + read-only AdSense (accounts, ad units, channels, payments, reports) |
 | [gogcli-mcp-analytics](packages/gogcli-mcp-analytics) | 11 | Auth + read-only GA4 (account summaries and reports) |
+| [gogcli-mcp-backup](packages/gogcli-mcp-backup) | 15 | Auth + encrypted Google account backups (`gog backup`: init, push, gmail push, status, verify, export, cat) |
+| [gogcli-mcp-config](packages/gogcli-mcp-config) | 17 | Auth + gogcli's own configuration (`gog config`, per-account Gmail no-send guards) |
 
 Each package is a **standalone** MCP server. Install whichever one fits your needs — you don't need to install more than one.
 

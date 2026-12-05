@@ -52,6 +52,8 @@ Each package/connector now defaults `services` to only what it wraps
 | analytics | `analytics` |
 | adsense | `adsense` (opt-in in gog: it is not part of `all`) |
 | keep, groups, admin | `people` — see "Service-account-only services" below |
+| backup | `gmail,drive` (what `gog backup push` exports by default) |
+| config | `gmail` (config itself never calls Google; the auth tools need a default) |
 | **base (all-services)** | **`all`** (unchanged) |
 
 `services` is always overridable per call — widen when a niche tool needs more

@@ -713,6 +713,76 @@
           "type": "json",
           "path": "packages/gogcli-mcp-analytics/.claude-plugin/marketplace.json",
           "jsonpath": "$.metadata.version"
+        },
+        {
+          "type": "json",
+          "path": "packages/gogcli-mcp-backup/package.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "packages/gogcli-mcp-backup/manifest.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "packages/gogcli-mcp-backup/server.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "packages/gogcli-mcp-backup/server.json",
+          "jsonpath": "$.packages[*].version"
+        },
+        {
+          "type": "json",
+          "path": "packages/gogcli-mcp-backup/.claude-plugin/plugin.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "packages/gogcli-mcp-backup/.claude-plugin/marketplace.json",
+          "jsonpath": "$.plugins[*].version"
+        },
+        {
+          "type": "json",
+          "path": "packages/gogcli-mcp-backup/.claude-plugin/marketplace.json",
+          "jsonpath": "$.metadata.version"
+        },
+        {
+          "type": "json",
+          "path": "packages/gogcli-mcp-config/package.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "packages/gogcli-mcp-config/manifest.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "packages/gogcli-mcp-config/server.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "packages/gogcli-mcp-config/server.json",
+          "jsonpath": "$.packages[*].version"
+        },
+        {
+          "type": "json",
+          "path": "packages/gogcli-mcp-config/.claude-plugin/plugin.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "packages/gogcli-mcp-config/.claude-plugin/marketplace.json",
+          "jsonpath": "$.plugins[*].version"
+        },
+        {
+          "type": "json",
+          "path": "packages/gogcli-mcp-config/.claude-plugin/marketplace.json",
+          "jsonpath": "$.metadata.version"
         }
       ]
     }

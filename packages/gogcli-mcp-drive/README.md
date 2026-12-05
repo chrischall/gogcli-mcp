@@ -3,7 +3,7 @@
 > [!WARNING]
 > **AI-developed project.** This codebase was built and is actively maintained by [Claude Code](https://www.anthropic.com/claude). Review all code and tool permissions before use.
 
-Extended Google Drive [MCP](https://modelcontextprotocol.io) server via [gogcli](https://github.com/openclaw/gogcli). Includes auth tools plus 13 additional dedicated Drive tools for upload/download, permissions, comments, shared drives, and more.
+Extended Google Drive [MCP](https://modelcontextprotocol.io) server via [gogcli](https://github.com/openclaw/gogcli). Includes auth tools plus 38 additional dedicated Drive tools for upload/download, permissions, comments, shared drives, and more.
 
 ## Requirements
 
@@ -44,9 +44,9 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 claude mcp add gogcli-drive -- gogcli-mcp-drive
 ```
 
-## Extra Drive Tools (13)
+## Extra Drive Tools (38)
 
-Plus 5 auth tools and 9 base Drive tools (ls, search, get, mkdir, rename, move, delete, share, run). Base `gog_drive_delete` accepts `permanent=true` for irreversible deletes.
+Plus 8 auth tools, 11 base Drive tools (ls, search, extract-text, read-bytes, get, mkdir, rename, move, delete, share, run) and `gog_upload_slots` — 58 in all. The table below covers the most-used; `manifest.json` lists every one. Base `gog_drive_delete` accepts `permanent=true` for irreversible deletes.
 
 | Tool | Description |
 |------|-------------|
@@ -64,6 +64,13 @@ Plus 5 auth tools and 9 base Drive tools (ls, search, get, mkdir, rename, move, 
 | `gog_drive_comments_update` | Update a comment's text |
 | `gog_drive_comments_delete` | Delete a comment |
 | `gog_drive_comments_reply` | Reply to an existing comment |
+| `gog_drive_raw` | Dump the raw Drive API file resource as lossless JSON (e.g. its version number) |
+| `gog_drive_inventory` | Read-only inventory of every file under a folder, sorted by path, size or modified time |
+| `gog_drive_bulk_remove_public` | Remove every public link permission across a tree or one file (asks first, listing them) |
+| `gog_drive_bulk_update_role` | Change matching permission roles across a tree or one file (asks first, with a fresh dry-run) |
+| `gog_drive_changes_poll` | Return Drive changes since the previous call (one poll; a state file keeps the cursor) |
+| `gog_drive_changes_watch` | Notify an HTTPS webhook of Drive changes (asks first, naming the URL) |
+| `gog_drive_changes_stop` | Stop a Drive changes webhook channel |
 
 ## Files on a hosted deployment
 
