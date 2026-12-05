@@ -1,6 +1,9 @@
 export {
   BASE_TOOL_REGISTRARS,
   VERSION,
+  registerAdminTools,
+  registerAdsenseTools,
+  registerAnalyticsTools,
   registerApiTools,
   registerAppScriptTools,
   registerAuthTools,
@@ -11,11 +14,18 @@ export {
   registerContactsTools,
   registerDocsTools,
   registerDriveTools,
+  registerFormsTools,
   registerGmailTools,
+  registerGroupsTools,
+  registerKeepTools,
+  registerPhotosTools,
+  registerSearchconsoleTools,
   registerSheetsTools,
+  registerSitesTools,
   registerSlidesTools,
   registerTasksTools,
   registerUploadTools,
+  registerYoutubeTools,
 } from './server.js';
 // The reply/reply-all schema and flag builder live in the base package so the
 // gmail sub-package's draft-side twins reuse ONE definition — registering the
@@ -83,6 +93,13 @@ export { readCourse, readCoursework, readClassroomWork, studentLabel } from './t
 export type { ClassroomWork, ClassroomWorkKind } from './tools/classroom.js';
 // Pure parsers a sub-package's confirmation prompt reuses on its own reads.
 export { eventSnapshot } from './tools/calendar.js';
+// Escape-hatch vets for the services added for "wrap every gog command": a
+// sub-package's dedicated gated tool and these refusals must agree.
+export { vetFormsRun } from './tools/forms.js';
+export { vetKeepRun } from './tools/keep.js';
+export { vetPhotosRun } from './tools/photos.js';
+export { vetYoutubeRun } from './tools/youtube.js';
+export { vetAdminRun } from './tools/admin.js';
 export { commentMentions, commentSnapshot, shareTargetMeta } from './tools/drive.js';
 export type { AttachmentDetail, DispatchTokenFallback, TokenSubject } from './gmail-dispatch-guard.js';
 export { run, runBinary, isGogFileArg, MIN_GOG_VERSION, readonlyEnvEnabled } from './runner.js';

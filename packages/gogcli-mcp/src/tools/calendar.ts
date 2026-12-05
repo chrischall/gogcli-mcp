@@ -52,11 +52,11 @@ export function vetCalendarRun(subcommand: string, args: readonly string[]): str
     return gatedElsewhere(`${what} --decline`, via, 'declines the event and notifies the organizer', 'gog_calendar_respond');
   }
   // A Focus Time block auto-declines every conflicting invitation by default
-  // (gog's --auto-decline defaults to all) and there is no dedicated tool for
-  // it; one that declines nobody is a private block and passes.
+  // (gog's --auto-decline defaults to all); gog_calendar_focus_time asks the
+  // user first. One that declines nobody is a private block and passes.
   if ((sub === 'focus-time' || sub === 'focus') && flagValue(args, 'auto-decline')?.toLowerCase() !== 'none') {
-    return refusedInRun(what, via, 'auto-declines invitations and notifies their organizers (gog defaults --auto-decline to all)',
-      'Pass --auto-decline=none, or ask the user to create it from Google Calendar.');
+    return gatedElsewhere(what, via, 'auto-declines invitations and notifies their organizers (gog defaults --auto-decline to all)',
+      'gog_calendar_focus_time');
   }
   return undefined;
 }

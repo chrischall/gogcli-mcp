@@ -54,10 +54,31 @@ export const DISPATCH_API_BLOCKED: Record<string, Array<{ method: RegExp; names:
     { method: /(?:^|\.)settings\.updatevacation$/i, names: ['users.settings.updateVacation'], does: 'can turn on an auto-reply to every sender', tool: 'gog_gmail_vacation_update' },
   ],
   script: [{ method: /(?:^|\.)scripts\.run$/i, names: ['scripts.run'], does: 'executes code with this account\'s authority', tool: 'gog_appscript_run_function' }],
+  // Method ids verified with `gog api describe <api> <version> --json` (gog 0.48.2).
+  forms: [
+    { method: /(?:^|\.)forms\.setpublishsettings$/i, names: ['forms.setPublishSettings'], does: 'publishes the form to respondents', tool: 'gog_forms_publish' },
+    { method: /(?:^|\.)forms\.watches\.create$/i, names: ['forms.watches.create'], does: 'sends form events to a Pub/Sub topic', tool: 'gog_forms_watch_create' },
+  ],
+  youtube: [
+    { method: /(?:^|\.)playlists\.delete$/i, names: ['playlists.delete'], does: 'deletes a playlist for good', tool: 'gog_youtube_playlists_delete' },
+    { method: /(?:^|\.)playlists\.insert$/i, names: ['playlists.insert'], does: 'can publish a playlist on the channel', tool: 'gog_youtube_playlists_create' },
+  ],
+  keep: [
+    { method: /(?:^|\.)notes\.delete$/i, names: ['notes.delete'], does: 'deletes a note for good', tool: 'gog_keep_delete' },
+  ],
+  // admin directory_v1
+  admin: [
+    { method: /(?:^|\.)users\.insert$/i, names: ['users.insert'], does: 'creates a new (billed) Workspace account', tool: 'gog_admin_users_create' },
+    { method: /(?:^|\.)users\.delete$/i, names: ['users.delete'], does: 'deletes a Workspace account and its data', tool: 'gog_admin_users_delete' },
+    { method: /(?:^|\.)users\.(?:update|patch)$/i, names: ['users.update', 'users.patch'], does: 'can suspend or change an account', tool: 'gog_admin_users_suspend' },
+    { method: /(?:^|\.)members\.insert$/i, names: ['members.insert'], does: 'grants a person a group\'s access', tool: 'gog_admin_groups_members_add' },
+    { method: /(?:^|\.)members\.delete$/i, names: ['members.delete'], does: 'revokes a person\'s group access', tool: 'gog_admin_groups_members_remove' },
+  ],
 };
 
 const API_LABELS: Readonly<Record<string, string>> = {
   chat: 'Chat', drive: 'Drive', classroom: 'Classroom', calendar: 'Calendar', gmail: 'Gmail', script: 'Apps Script',
+  forms: 'Forms', youtube: 'YouTube', keep: 'Keep', admin: 'Admin',
 };
 
 /** "Chat spaces.messages.create, …; Drive …" — every method DISPATCH_API_BLOCKED refuses, by API. */

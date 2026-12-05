@@ -13,6 +13,9 @@ describe('BASE_TOOL_REGISTRARS', () => {
     expect(new Set(names).size).toBe(names.length);
     // One representative tool per service registrar, in registrar order.
     for (const expected of [
+      'gog_admin_run',
+      'gog_adsense_run',
+      'gog_analytics_run',
       'gog_api_list',
       'gog_appscript_get',
       'gog_auth_list',
@@ -22,10 +25,17 @@ describe('BASE_TOOL_REGISTRARS', () => {
       'gog_contacts_list',
       'gog_docs_cat',
       'gog_drive_ls',
+      'gog_forms_get',
       'gog_gmail_search',
+      'gog_groups_run',
+      'gog_keep_run',
+      'gog_photos_run',
+      'gog_searchconsole_run',
       'gog_sheets_get',
+      'gog_sites_run',
       'gog_slides_export',
       'gog_tasks_lists',
+      'gog_youtube_run',
     ]) {
       expect(names).toContain(expected);
     }

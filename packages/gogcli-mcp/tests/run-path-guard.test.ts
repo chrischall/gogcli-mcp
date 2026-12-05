@@ -141,4 +141,65 @@ describe('assertRunPathsConfined', () => {
       expect(() => assertRunPathsConfined(service, subcommand, args)).toThrow(/runs a local program/);
     });
   });
+
+  // The services added for "wrap every gog command" (gog 0.48.2).
+  describe('new services', () => {
+    it.each(['upload', 'up'])('refuses photos %s, pointing at gog_photos_upload', (sub) => {
+      expect(() => assertRunPathsConfined('photos', sub, [join(scratch, 'a.jpg')])).toThrow(/gog_photos_upload/);
+    });
+
+    // keep's --service-account names a credential JSON on the gog host.
+    it.each([
+      [['list', '--service-account=/etc/sa.json']],
+      [['list', '--service-account', ssh]],
+    ])('refuses keep %j outside GOG_FILE_ROOTS', (args) => {
+      expect(() => assertRunPathsConfined('keep', args[0]!, args.slice(1))).toThrow(/--service-account .*outside the directories/);
+    });
+
+    it('allows keep --service-account inside GOG_FILE_ROOTS', () => {
+      expect(() => assertRunPathsConfined('keep', 'list', [`--service-account=${join(scratch, 'sa.json')}`])).not.toThrow();
+    });
+
+    it('does not treat --service-account as a path for other services', () => {
+      expect(() => assertRunPathsConfined('admin', 'users', ['list', '--service-account=/etc/sa.json'])).not.toThrow();
+    });
+
+    // searchconsole query --request takes inline JSON, @file, a plain path or -.
+    it.each([
+      [['--request={"a":1}']],
+      [['--request', '[{"a":1}]']],
+      [['--request', '{"dimensions":["QUERY"]}']],
+    ])('allows searchconsole query inline JSON %j', (args) => {
+      expect(() => assertRunPathsConfined('searchconsole', 'query', ['sc-domain:x.com', ...args])).not.toThrow();
+    });
+
+    it.each([
+      [['--request=-']],
+      [['--request', '-']],
+      [['--request=@-']],
+    ])('refuses searchconsole query reading the request from stdin %j', (args) => {
+      expect(() => assertRunPathsConfined('searchconsole', 'query', ['sc-domain:x.com', ...args])).toThrow(/--request.*stdin/);
+    });
+
+    it.each([
+      [['--request=/etc/x']],
+      [['--request=@/etc/x']],
+      [['--request', '~/.ssh/id_rsa']],
+    ])('refuses searchconsole query reading a request file outside GOG_FILE_ROOTS %j', (args) => {
+      expect(() => assertRunPathsConfined('searchconsole', 'query', ['sc-domain:x.com', ...args])).toThrow(/--request .*outside the directories/);
+    });
+
+    it('allows a searchconsole request file inside GOG_FILE_ROOTS, with or without @', () => {
+      expect(() => assertRunPathsConfined('searchconsole', 'query', [`--request=@${join(scratch, 'r.json')}`])).not.toThrow();
+      expect(() => assertRunPathsConfined('searchconsole', 'searchanalytics', ['query', '--request', join(scratch, 'r.json')])).not.toThrow();
+    });
+
+    it('leaves a trailing searchconsole --request with no value for gog to reject', () => {
+      expect(() => assertRunPathsConfined('searchconsole', 'query', ['--request'])).not.toThrow();
+    });
+
+    it('does not treat --request as a path for other services', () => {
+      expect(() => assertRunPathsConfined('drive', 'ls', ['--request=/etc/x'])).not.toThrow();
+    });
+  });
 });

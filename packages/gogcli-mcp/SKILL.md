@@ -1,11 +1,11 @@
 ---
 name: gogcli-mcp
-description: Use when the user asks to interact with Google Workspace services. Triggers for requests involving Google Sheets, Docs, Gmail, Calendar, Drive, Slides, Classroom, Chat, Apps Script, Tasks, or Contacts — such as "read my spreadsheet", "search my email", "create a calendar event", "list my drive files", or "add a contact". For extended Sheets or Docs support, see gogcli-mcp-sheets and gogcli-mcp-docs.
+description: Use when the user asks to interact with Google Workspace services. Triggers for requests involving Google Sheets, Docs, Gmail, Calendar, Drive, Slides, Classroom, Chat, Apps Script, Tasks, Contacts, Forms, Keep, Photos, YouTube, Search Console, Sites, Groups, Admin, AdSense, or Analytics — such as "read my spreadsheet", "search my email", "create a calendar event", "list my drive files", or "add a contact". For extended Sheets or Docs support, see gogcli-mcp-sheets and gogcli-mcp-docs.
 ---
 
 # gogcli-mcp
 
-MCP server wrapping [gogcli](https://github.com/openclaw/gogcli) — provides Claude with access to Google Sheets, Docs, Gmail, Calendar, Drive, Slides, Classroom, Chat, Apps Script, Tasks, Contacts, and Auth.
+MCP server wrapping [gogcli](https://github.com/openclaw/gogcli) — provides Claude with access to Google Sheets, Docs, Gmail, Calendar, Drive, Slides, Classroom, Chat, Apps Script, Tasks, Contacts, Forms, Keep, Photos, YouTube, Search Console, Sites, Groups, Admin, AdSense, Analytics, and Auth.
 
 - **Source:** [github.com/chrischall/gogcli-mcp](https://github.com/chrischall/gogcli-mcp)
 
@@ -32,7 +32,7 @@ MCP server wrapping [gogcli](https://github.com/openclaw/gogcli) — provides Cl
 
 `GOG_ACCOUNT` is optional — omit it to use gogcli's configured default account.
 
-## Tools (116)
+## Tools (129)
 
 | Service | Tools |
 |---------|-------|
@@ -47,6 +47,16 @@ MCP server wrapping [gogcli](https://github.com/openclaw/gogcli) — provides Cl
 | **Apps Script** (8) | get, content, pull, create, deployments, versions, run-function, run |
 | **Tasks** (7) | lists, list, get, add, done, delete, run |
 | **Contacts** (5) | search, list, get, create, run |
+| **Forms** (4) | get, responses list/get, run |
+| **Keep** (1) | run |
+| **Photos** (1) | run |
+| **YouTube** (1) | run |
+| **Search Console** (1) | run |
+| **Sites** (1) | run |
+| **Groups** (1) | run |
+| **Admin** (1) | run |
+| **AdSense** (1) | run |
+| **Analytics** (1) | run |
 | **API** (3) | list, describe, call |
 | **Auth** (8) | list, status, health, services, add, add-url, add-complete, run |
 | **Upload** (1) | slots — signed upload URLs for files you hold, on a hosted deployment |
