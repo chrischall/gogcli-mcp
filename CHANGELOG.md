@@ -1,5 +1,26 @@
 # Changelog
 
+## [4.13.0](https://github.com/chrischall/gogcli-mcp/compare/v4.12.0...v4.13.0) (2026-12-05)
+
+
+### Features
+
+* wrap every remaining gog command, with eleven new service packages ([#490](https://github.com/chrischall/gogcli-mcp/issues/490)) ([b21e8af](https://github.com/chrischall/gogcli-mcp/commit/b21e8afebc47dffb725565d1bfaa49baa4189e27))
+* wrap the remaining gog commands, with new backup and config packages ([#493](https://github.com/chrischall/gogcli-mcp/issues/493)) ([7cfd9f7](https://github.com/chrischall/gogcli-mcp/commit/7cfd9f7cd390d7034aac31f24e8478e7ef06dd21))
+
+
+### Bug Fixes
+
+* **deps:** bump @chrischall/mcp-utils from 3.6.0 to 3.8.1 in the production-dependencies group ([#481](https://github.com/chrischall/gogcli-mcp/issues/481)) ([510fc87](https://github.com/chrischall/gogcli-mcp/commit/510fc878269ae6b69fd1026891715d4e24f8b87c))
+* **deps:** bump @chrischall/mcp-utils from 3.8.1 to 3.9.0 in the production-dependencies group ([#484](https://github.com/chrischall/gogcli-mcp/issues/484)) ([2a5ab9d](https://github.com/chrischall/gogcli-mcp/commit/2a5ab9d371746c041d9b6cc792253a1a2cb8106d))
+* **deps:** bump cross-spawn from 7.0.6 to 7.1.2 in the security group across 1 directory ([#488](https://github.com/chrischall/gogcli-mcp/issues/488)) ([8710c50](https://github.com/chrischall/gogcli-mcp/commit/8710c50dd1b00c960ec54be06eedc5e52fab3448))
+* **deps:** require gog 0.48.2 and pin hosted installs to it ([#489](https://github.com/chrischall/gogcli-mcp/issues/489)) ([01c51ae](https://github.com/chrischall/gogcli-mcp/commit/01c51aee91f9a6fdbe42d5f4eee61d2fb29f2724))
+
+
+### Documentation
+
+* **auth-scopes:** say gog_keep_run forwards a confined key path ([#492](https://github.com/chrischall/gogcli-mcp/issues/492)) ([53f4afa](https://github.com/chrischall/gogcli-mcp/commit/53f4afa1f8b6470d7b7ee5e9e793eef0d1874149))
+
 ## [4.12.0](https://github.com/chrischall/gogcli-mcp/compare/v4.11.1...v4.12.0) (2026-11-09)
 
 

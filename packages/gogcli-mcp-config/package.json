@@ -1,6 +1,6 @@
 {
   "name": "gogcli-mcp-config",
-  "version": "4.12.0",
+  "version": "4.13.0",
   "mcpName": "io.github.chrischall/gogcli-mcp-config",
   "description": "gogcli configuration for Claude — auth + gog config (get, set, list, keys, path, per-account Gmail no-send guards)",
   "author": "Claude Code (AI) <https://www.anthropic.com/claude>",

@@ -3,7 +3,7 @@
   "manifest_version": "0.3",
   "name": "gogcli-mcp-backup",
   "display_name": "gogcli (Backup)",
-  "version": "4.12.0",
+  "version": "4.13.0",
   "description": "Encrypted Google account backups for Claude via gogcli — auth + gog backup (init, push, gmail push, status, verify, cat, export)",
   "author": {
     "name": "Chris Hall",

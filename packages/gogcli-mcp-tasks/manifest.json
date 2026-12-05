@@ -3,7 +3,7 @@
   "manifest_version": "0.3",
   "name": "gogcli-mcp-tasks",
   "display_name": "gogcli (Tasks)",
-  "version": "4.12.0",
+  "version": "4.13.0",
   "description": "Google Tasks for Claude via gogcli — auth + task lists and tasks (add, update, complete, move, clear)",
   "author": {
     "name": "Chris Hall",
