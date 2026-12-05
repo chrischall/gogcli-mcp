@@ -111,6 +111,12 @@ describe('gog_api_call description vs DISPATCH_API_BLOCKED', () => {
       expect(description).toContain(name);
     }
     for (const label of ['Forms ', 'YouTube ', 'Keep ', 'Admin ']) expect(description).toContain(label);
+    // The raw methods behind the dedicated tools for the remaining gog commands.
+    for (const name of ['userProfiles.guardianInvitations.create', 'userProfiles.guardians.delete',
+      'courses.courseWorkMaterials.create', 'courses.courseWorkMaterials.patch', 'courses.courseWork.modifyAssignees',
+      'courses.announcements.modifyAssignees', 'changes.watch', 'users.watch']) {
+      expect(description).toContain(name);
+    }
   });
 });
 
@@ -271,6 +277,8 @@ describe('gog_api_call', () => {
     ['Gmail', 'users.drafts.send'],
     ['gmail', 'users.settings.forwardingAddresses.create'],
     ['gmail', 'users.settings.updateAutoForwarding'],
+    ['gmail', 'gmail.users.settings.updateAutoForwarding'],
+    ['gmail', 'users.settings.forwardingAddresses.delete'],
     ['gmail', 'users.settings.filters.create'],
     ['gmail', 'users.settings.delegates.create'],
   ])('refuses %s %s', async (api, method) => {

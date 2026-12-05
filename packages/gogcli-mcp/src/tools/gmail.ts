@@ -11,7 +11,7 @@ import { attachInlineParam, inlineAttachmentArgs } from '../attachments.js';
 import type { InlineAttachmentInput } from '../attachments.js';
 import { attachmentDetails, attachmentNames, attachmentPreview, bodyPreview, CONFIRM_FALLBACK_DESCRIPTION, CONFIRM_SKIP_TO_ENV, confirmationSkippedFor, confirmTokenParam, extractEmails, logGmailDispatch, replyDispatchOp, requireGmailDispatchConfirmation, resultText, senderPreview, withConfirmSkippedNote } from '../gmail-dispatch-guard.js';
 import { pos } from '../argv.js';
-import { gatedElsewhere, hasCommandWord, hasTrueFlag, refusedInRun } from '../dispatch-confirmation.js';
+import { flagValue, gatedElsewhere, hasCommandWord, hasTrueFlag, refusedInRun } from '../dispatch-confirmation.js';
 import { confinePath } from '../file-roots.js';
 import { ATTACH_INLINE_ALTERNATIVE, blobKeysParam, confineUploadPaths, readBlobFiles, releaseBlobs, type BlobFile } from '../upload-slots.js';
 
@@ -350,43 +350,118 @@ function vetGmailGatedRun(sub: string, args: readonly string[]): string | undefi
   return undefined;
 }
 
-// Refused outright: nothing in this wrapper needs them, and neither can be
-// previewed. `track setup --deploy` / `track key rotate` exec wrangler and
-// deploy a Worker + D1 under the operator's Cloudflare login (fleet-audit
-// #1192); `watch` (hidden at the top level, listed under `settings`) points
-// Gmail push notifications — and with --hook-url, message bodies — at a
-// caller-chosen Pub/Sub topic or webhook (#1257).
+// `track` and `watch` each have dedicated tools now (gogcli-mcp-gmail); the
+// run hatch still refuses them and names the tool. What no tool does stays
+// refused with "outside this server": `track setup --deploy` / `track key
+// rotate` exec wrangler and deploy a Worker + D1 under the operator's
+// Cloudflare login (fleet-audit #1192), and `watch serve|pull` consume push
+// notifications and run hooks for as long as they live. `watch start` (hidden
+// at the top level, listed under `settings`) points Gmail push notifications —
+// and with --hook-url, message bodies — at a caller-chosen Pub/Sub topic or
+// webhook (#1257), so its tool asks first.
 const GMAIL_RUN_REFUSED: Readonly<Record<string, string>> = {
   track: 'deploys an open-tracking Worker with wrangler and adds tracking to mail',
   watch: 'sends Gmail push notifications for the mailbox to a caller-chosen Pub/Sub topic or webhook',
 };
+const OUTSIDE = 'Ask the user to set it up outside this server.';
 const WATCH = new Set(['watch']);
+const WATCH_OUTSIDE = new Set(['serve', 'pull']);
+const WATCH_TOOLS: Readonly<Record<string, string>> = {
+  start: 'gog_gmail_watch_start', begin: 'gog_gmail_watch_start',
+  renew: 'gog_gmail_watch_renew', update: 'gog_gmail_watch_renew',
+  stop: 'gog_gmail_watch_stop', delete: 'gog_gmail_watch_stop', rm: 'gog_gmail_watch_stop',
+  status: 'gog_gmail_watch_status', ls: 'gog_gmail_watch_status',
+};
+const WATCH_WORDS = new Set(Object.keys(WATCH_TOOLS));
+const TRACK_TOOLS: Readonly<Record<string, string>> = {
+  setup: 'gog_gmail_track_setup', status: 'gog_gmail_track_status', opens: 'gog_gmail_track_opens',
+};
+const TRACK_WORDS = new Set(Object.keys(TRACK_TOOLS));
+const TRACK_KEY = new Set(['key']);
+
+function vetGmailTrackRun(args: readonly string[]): string {
+  const via = 'gog_gmail_run';
+  if (flagValue(args, 'deploy') !== undefined || hasCommandWord(args, TRACK_KEY)) {
+    return refusedInRun('gog gmail track', via, GMAIL_RUN_REFUSED.track!, OUTSIDE);
+  }
+  const word = hasCommandWord(args, TRACK_WORDS)?.toLowerCase();
+  return word
+    ? refusedInRun(`gog gmail track ${word}`, via, 'manages open tracking for mail', `Use ${TRACK_TOOLS[word]!}.`)
+    : refusedInRun('gog gmail track', via, 'manages open tracking for mail',
+      'Use gog_gmail_track_setup, gog_gmail_track_status or gog_gmail_track_opens.');
+}
+
+function vetGmailWatchRun(what: string, args: readonly string[]): string {
+  const via = 'gog_gmail_run';
+  if (hasCommandWord(args, WATCH_OUTSIDE)) return refusedInRun(what, via, GMAIL_RUN_REFUSED.watch!, OUTSIDE);
+  const word = hasCommandWord(args, WATCH_WORDS)?.toLowerCase();
+  if (!word) {
+    return refusedInRun(what, via, 'manages Gmail push notifications for the mailbox',
+      'Use gog_gmail_watch_start, gog_gmail_watch_status, gog_gmail_watch_renew or gog_gmail_watch_stop.');
+  }
+  const tool = WATCH_TOOLS[word]!;
+  return tool === 'gog_gmail_watch_start'
+    ? gatedElsewhere(`${what} ${word}`, via, GMAIL_RUN_REFUSED.watch!, tool)
+    : refusedInRun(`${what} ${word}`, via, 'manages Gmail push notifications for the mailbox', `Use ${tool}.`);
+}
+
+/**
+ * The settings that route mail to someone else, each with its dedicated tools
+ * and the one that asks: `gated` says when the forwarded call is the action
+ * that tool confirms (so the refusal can say "asks the user"); otherwise the
+ * refusal lists the family.
+ */
+const GMAIL_ROUTING_SETTINGS: Readonly<Record<string, { tools: readonly string[]; gate: string; gated: (args: readonly string[]) => string | undefined }>> = {
+  forwarding: {
+    tools: ['gog_gmail_forwarding_list', 'gog_gmail_forwarding_get', 'gog_gmail_forwarding_create', 'gog_gmail_forwarding_delete'],
+    gate: 'gog_gmail_forwarding_create',
+    gated: (args) => hasCommandWord(args, GMAIL_CREATE_WORDS),
+  },
+  autoforward: {
+    tools: ['gog_gmail_autoforward_get', 'gog_gmail_autoforward_update'],
+    gate: 'gog_gmail_autoforward_update',
+    gated: (args) => (hasTrueFlag(args, 'enable') || flagValue(args, 'email') !== undefined ? hasCommandWord(args, GMAIL_UPDATE_WORDS) : undefined),
+  },
+  delegates: {
+    tools: ['gog_gmail_delegates_list', 'gog_gmail_delegates_get', 'gog_gmail_delegates_add', 'gog_gmail_delegates_remove'],
+    gate: 'gog_gmail_delegates_add',
+    gated: (args) => hasCommandWord(args, GMAIL_CREATE_WORDS),
+  },
+  filters: {
+    tools: ['gog_gmail_filters_list', 'gog_gmail_filters_get', 'gog_gmail_filters_create', 'gog_gmail_filters_delete', 'gog_gmail_filters_export'],
+    gate: 'gog_gmail_filters_create',
+    gated: (args) => (flagValue(args, 'forward') !== undefined ? hasCommandWord(args, GMAIL_CREATE_WORDS) : undefined),
+  },
+};
+
+function vetGmailRoutingRun(prefix: string, resource: string, args: readonly string[]): string {
+  const setting = GMAIL_ROUTING_SETTINGS[resource]!;
+  const does = 'can forward or hand over mail';
+  const word = setting.gated(args);
+  if (word) return gatedElsewhere(`${prefix} ${resource} ${word.toLowerCase()}`, 'gog_gmail_run', does, setting.gate);
+  const tools = setting.tools;
+  const list = `${tools.slice(0, -1).join(', ')} or ${tools.at(-1)!}`;
+  return refusedInRun(`${prefix} ${resource}`, 'gog_gmail_run', does, `Use the dedicated tool instead: ${list}.`);
+}
 
 export function vetGmailRun(subcommand: string, args: readonly string[]): string | undefined {
   if (subcommand === 'autoreply') {
     return 'gog gmail autoreply sends mail and is not available through gog_gmail_run. Use gog_gmail_autoreply, which asks the user to confirm.';
   }
   const sub = subcommand.toLowerCase();
-  if (Object.hasOwn(GMAIL_RUN_REFUSED, sub)) {
-    return refusedInRun(`gog gmail ${sub}`, 'gog_gmail_run', GMAIL_RUN_REFUSED[sub]!, 'Ask the user to set it up outside this server.');
-  }
-  if (sub === 'settings' && hasCommandWord(args, WATCH)) {
-    return refusedInRun('gog gmail settings watch', 'gog_gmail_run', GMAIL_RUN_REFUSED.watch!, 'Ask the user to set it up outside this server.');
-  }
-  if (GMAIL_RUN_BLOCKED_SETTINGS.has(subcommand)) {
-    return `gog gmail ${subcommand} can forward or hand over mail and is not available through gog_gmail_run. Use the dedicated gog_gmail_* tool instead.`;
-  }
-  const gated = vetGmailGatedRun(subcommand.toLowerCase(), args);
+  if (sub === 'track') return vetGmailTrackRun(args);
+  if (sub === 'watch') return vetGmailWatchRun('gog gmail watch', args);
+  if (sub === 'settings' && hasCommandWord(args, WATCH)) return vetGmailWatchRun('gog gmail settings watch', args);
+  if (GMAIL_RUN_BLOCKED_SETTINGS.has(sub)) return vetGmailRoutingRun('gog gmail', sub, args);
+  const gated = vetGmailGatedRun(sub, args);
   if (gated) return gated;
-  if (subcommand === 'settings') {
+  if (sub === 'settings') {
     // A global flag can take its value as the next token (`settings --color
     // never filters ...`), so the word is not necessarily args[0]. Refuse it
     // wherever it appears; a legitimate settings call carrying one of these
     // words as a value is rare and has a dedicated tool anyway.
     const blocked = hasCommandWord(args, GMAIL_RUN_BLOCKED_SETTINGS);
-    if (blocked) {
-      return `gog gmail settings ${blocked} can forward or hand over mail and is not available through gog_gmail_run. Use the dedicated gog_gmail_* tool instead.`;
-    }
+    if (blocked) return vetGmailRoutingRun('gog gmail settings', blocked.toLowerCase(), args);
   }
   return undefined;
 }

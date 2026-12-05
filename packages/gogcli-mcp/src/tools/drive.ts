@@ -8,10 +8,17 @@ import { run, runBinary } from '../runner.js';
 import { accountParam, diagnose, runOrDiagnose, registerRunTool, pageTokenParam, pageAliasParam, resolvePageToken} from './utils.js';
 import { pos } from '../argv.js';
 import type { GogArg } from '../runner.js';
-import { CONFIRM_FALLBACK_DESCRIPTION, confirmTokenParam, gatedElsewhere, hasTrueFlag, refusedInRun, requireDispatchConfirmation, vetCommentsRun, resultText } from '../dispatch-confirmation.js';
+import { CONFIRM_FALLBACK_DESCRIPTION, confirmTokenParam, gatedElsewhere, hasCommandWord, hasTrueFlag, refusedInRun, requireDispatchConfirmation, vetCommentsRun, resultText } from '../dispatch-confirmation.js';
 
 // gog's spellings (internal/cmd/drive*.go; aliases per `gog schema` 0.41.0).
 const DRIVE_DELETE_WORDS = new Set(['delete', 'rm', 'del']);
+const DRIVE_BULK_OPS_TOOL: Readonly<Record<string, string>> = {
+  'update-role': 'gog_drive_bulk_update_role',
+  'remove-public': 'gog_drive_bulk_remove_public',
+};
+const DRIVE_BULK_OPS = new Set(Object.keys(DRIVE_BULK_OPS_TOOL));
+const DRIVE_CHANGES_WATCH = new Set(['watch']);
+const DRIVE_CHANGES_SERVE = new Set(['serve']);
 
 /** gog_drive_run must not do what gog_drive_share / comments / a permanent delete would ask about. */
 export function vetDriveRun(subcommand: string, args: readonly string[]): string | undefined {
@@ -22,11 +29,29 @@ export function vetDriveRun(subcommand: string, args: readonly string[]): string
   }
   // `bulk update-role --from=reader --to=writer` (and `bulk remove-public`)
   // rewrites the permissions of every matching file under a folder, with no
-  // positional path for the path guard to see and no file for a preview to
-  // name (SEC-1, fleet-audit #930). `permissions` only lists.
+  // positional path for the path guard to see (SEC-1, fleet-audit #930). The
+  // dedicated tools preview a fresh --dry-run of the same command and ask.
+  // `permissions` only lists.
   if (sub === 'bulk') {
-    return gatedElsewhere('gog drive bulk', 'gog_drive_run',
-      'rewrites sharing permissions across every matching file in a tree', 'gog_drive_share (one file at a time)');
+    const does = 'rewrites sharing permissions across every matching file in a tree';
+    const op = hasCommandWord(args, DRIVE_BULK_OPS);
+    return op
+      ? gatedElsewhere(`gog drive bulk ${op.toLowerCase()}`, 'gog_drive_run', does, DRIVE_BULK_OPS_TOOL[op.toLowerCase()]!)
+      : refusedInRun('gog drive bulk', 'gog_drive_run', does,
+        'Use gog_drive_bulk_update_role or gog_drive_bulk_remove_public, which ask the user to confirm.');
+  }
+  if (sub === 'changes') {
+    // `changes watch` points Drive change notifications at a caller-chosen
+    // webhook; `changes serve` hosts a webhook server that runs local hooks for
+    // as long as it lives, which no tool call can host.
+    if (hasCommandWord(args, DRIVE_CHANGES_SERVE)) {
+      return refusedInRun('gog drive changes serve', 'gog_drive_run',
+        'runs a long-lived webhook server that executes local hooks', 'Ask the user to run it outside this server.');
+    }
+    if (hasCommandWord(args, DRIVE_CHANGES_WATCH)) {
+      return gatedElsewhere('gog drive changes watch', 'gog_drive_run',
+        'sends Drive change notifications to a caller-chosen URL', 'gog_drive_changes_watch');
+    }
   }
   // `unshare` removes a collaborator's access; the dedicated tool shows the
   // host a structured, annotated call rather than an opaque argv.

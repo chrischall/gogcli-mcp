@@ -59,10 +59,17 @@ describe('vetClassroomRun — roster, coursework, submissions and course deletes
     ['course', ['remove', 'c1'], 'gog_classroom_courses_delete'],
     ['courses', ['--color', 'never', 'del', 'c1'], 'gog_classroom_courses_delete'],
     // #1191: `courses join|enroll --user=<someone>` is the same roster add.
-    ['courses', ['join', 'c1', '--user=outsider@example.com'], 'gog_classroom_students_add'],
-    ['course', ['enroll', 'c1', '--user', 'kid@example.com', '--role=student'], 'gog_classroom_students_add'],
-    ['courses', ['JOIN', 'c1', '--user=co@example.com', '--role=teacher'], 'gog_classroom_teachers_add'],
-    ['courses', ['enroll', '--role', 'TEACHER', 'c1', '--user=co@example.com'], 'gog_classroom_teachers_add'],
+    ['courses', ['join', 'c1', '--user=outsider@example.com'], 'gog_classroom_courses_join'],
+    ['course', ['enroll', 'c1', '--user', 'kid@example.com', '--role=student'], 'gog_classroom_courses_join'],
+    ['courses', ['JOIN', 'c1', '--user=co@example.com', '--role=teacher'], 'gog_classroom_courses_join'],
+    ['courses', ['enroll', '--role', 'TEACHER', 'c1', '--user=co@example.com'], 'gog_classroom_courses_join'],
+    // gog reads the LAST --user, so `--user=me` first is no way around it.
+    ['courses', ['join', 'c1', '--user=me', '--user=kid@example.com'], 'gog_classroom_courses_join'],
+    ['courses', ['join', 'c1', '--user=kid@example.com', '--user', 'me'], 'gog_classroom_courses_join'],
+    // `courses leave|unenroll --user=<someone>` takes someone else out of a class.
+    ['courses', ['leave', 'c1', '--user=kid@example.com'], 'gog_classroom_courses_leave'],
+    ['course', ['unenroll', 'c1', '--user', 'co@example.com', '--role=teacher', '--force'], 'gog_classroom_courses_leave'],
+    ['courses', ['LEAVE', 'c1', '--user=me', '--user=kid@example.com'], 'gog_classroom_courses_leave'],
     // #1258: handing the course to another owner.
     ['courses', ['update', 'c1', '--owner=co@example.com'], 'gog_classroom_courses_update'],
     ['course', ['edit', 'c1', '--owner', 'co@example.com'], 'gog_classroom_courses_update'],
@@ -86,6 +93,9 @@ describe('vetClassroomRun — roster, coursework, submissions and course deletes
     ['courses', ['enroll', 'c1', '--enrollment-code=abc123']],
     ['courses', ['join', 'c1', '--user=me', '--role=teacher']],
     ['courses', ['join', 'c1', '--user=ME']],
+    ['courses', ['leave', 'c1']],
+    ['courses', ['unenroll', 'c1', '--user=me', '--force']],
+    ['courses', ['url', 'c1', 'c2']],
     ['courses', ['update', 'c1', '--name=x']],
     ['announcements', ['create', 'c1']],
   ])('allows %s %j (or leaves it to the existing vet)', (sub, args) => {
@@ -159,9 +169,105 @@ describe('vetGmailRun — open tracking and Gmail push watch', () => {
   });
 
   it('names what each one does', () => {
-    expect(vetGmailRun('track', ['setup'])).toMatch(/deploys/);
+    expect(vetGmailRun('track', ['setup', '--deploy'])).toMatch(/deploys/);
     expect(vetGmailRun('watch', ['start'])).toMatch(/push notifications/);
     expect(vetGmailRun('settings', ['watch', 'start'])).toMatch(/gog gmail settings watch.*push notifications/);
+  });
+
+  // The dedicated tools exist now; the run hatch still refuses, but says which.
+  it.each([
+    ['track', ['setup', '--worker-url=https://t.example'], /Use gog_gmail_track_setup/],
+    ['Track', ['--color', 'never', 'setup'], /gog_gmail_track_setup/],
+    ['track', ['status'], /Use gog_gmail_track_status/],
+    ['track', ['opens', 't1'], /Use gog_gmail_track_opens/],
+    ['track', [], /gog_gmail_track_setup, gog_gmail_track_status or gog_gmail_track_opens/],
+  ])('points %s %j at its dedicated tool', (sub, args, tool) => {
+    const refusal = vetGmailRun(sub, args);
+    expect(refusal).toMatch(/is not available through gog_gmail_run/);
+    expect(refusal).toMatch(tool);
+    expect(refusal).not.toMatch(/outside this server/);
+  });
+
+  // Deploying a Worker and rotating its key run wrangler: no tool does that.
+  it.each([
+    ['track', ['setup', '--deploy']],
+    ['track', ['setup', '--deploy=true', '--worker-dir=w']],
+    ['track', ['setup', '--deploy=false', '--deploy']],
+    ['track', ['key', 'rotate']],
+    ['track', ['KEY', 'rotate', '--no-deploy']],
+  ])('keeps %s %j outside the wrapper', (sub, args) => {
+    const refusal = vetGmailRun(sub, args);
+    expect(refusal).toMatch(/deploys an open-tracking Worker/);
+    expect(refusal).toMatch(/Ask the user to set it up outside this server/);
+    expect(refusal).not.toMatch(/gog_gmail_track_/);
+  });
+
+  it.each([
+    ['watch', ['start', '--topic=projects/p/topics/t'], /Use gog_gmail_watch_start, which asks the user/],
+    ['settings', ['watch', 'begin', '--topic=t'], /gog_gmail_watch_start, which asks the user/],
+    ['settings', ['--color', 'never', 'watch', 'renew'], /Use gog_gmail_watch_renew\./],
+    ['watch', ['update', '--ttl=3600'], /gog_gmail_watch_renew/],
+    ['settings', ['watch', 'stop'], /Use gog_gmail_watch_stop\./],
+    ['watch', ['rm'], /gog_gmail_watch_stop/],
+    ['watch', ['delete'], /gog_gmail_watch_stop/],
+    ['settings', ['watch', 'status'], /Use gog_gmail_watch_status\./],
+    ['watch', ['ls'], /gog_gmail_watch_status/],
+    ['watch', [], /gog_gmail_watch_start, gog_gmail_watch_status, gog_gmail_watch_renew or gog_gmail_watch_stop/],
+  ])('points %s %j at its dedicated watch tool', (sub, args, tool) => {
+    const refusal = vetGmailRun(sub, args);
+    expect(refusal).toMatch(/is not available through gog_gmail_run/);
+    expect(refusal).toMatch(tool);
+  });
+
+  // serve/pull consume push notifications and run hooks for as long as they
+  // run: no tool call can host them.
+  it.each([
+    ['watch', ['serve', '--hook-url=https://x.example']],
+    ['settings', ['watch', 'pull', '--subscription=s']],
+    ['settings', ['watch', 'start', 'serve']],
+  ])('keeps %s %j outside the wrapper', (sub, args) => {
+    const refusal = vetGmailRun(sub, args);
+    expect(refusal).toMatch(/push notifications/);
+    expect(refusal).toMatch(/Ask the user to set it up outside this server/);
+  });
+});
+
+describe('vetGmailRun — forwarding, auto-forwarding, delegates and filters', () => {
+  it.each([
+    ['settings', ['forwarding', 'create', 'x@example.com'], 'gog gmail settings forwarding create', /Use gog_gmail_forwarding_create, which asks the user/],
+    ['forwarding', ['add', 'x@example.com'], 'gog gmail forwarding add', /gog_gmail_forwarding_create, which asks the user/],
+    ['settings', ['--color', 'never', 'Forwarding', 'NEW', 'x@example.com'], 'gog gmail settings forwarding new', /gog_gmail_forwarding_create/],
+    ['settings', ['autoforward', 'update', '--enable', '--email=x@example.com'], 'gog gmail settings autoforward update', /Use gog_gmail_autoforward_update, which asks the user/],
+    ['autoforward', ['set', '--enable'], 'gog gmail autoforward set', /gog_gmail_autoforward_update/],
+    ['autoforward', ['edit', '--email=y@example.com'], 'gog gmail autoforward edit', /gog_gmail_autoforward_update, which asks the user/],
+    ['settings', ['delegates', 'add', 'x@example.com'], 'gog gmail settings delegates add', /Use gog_gmail_delegates_add, which asks the user/],
+    ['delegates', ['create', 'x@example.com'], 'gog gmail delegates create', /gog_gmail_delegates_add/],
+    ['delegates', ['new', 'x@example.com'], 'gog gmail delegates new', /gog_gmail_delegates_add/],
+    ['settings', ['filters', 'create', '--forward=x@example.com'], 'gog gmail settings filters create', /Use gog_gmail_filters_create, which asks the user/],
+    ['filters', ['add', '--forward=x@example.com'], 'gog gmail filters add', /gog_gmail_filters_create/],
+  ])('refuses %s %j, naming the gated tool', (sub, args, what, tool) => {
+    const refusal = vetGmailRun(sub, args);
+    expect(refusal).toContain(what);
+    expect(refusal).toMatch(/can forward or hand over mail and is not available through gog_gmail_run/);
+    expect(refusal).toMatch(tool);
+  });
+
+  it.each([
+    ['settings', ['forwarding', 'list'], /gog_gmail_forwarding_list, gog_gmail_forwarding_get, gog_gmail_forwarding_create or gog_gmail_forwarding_delete/],
+    ['forwarding', ['delete', 'x@example.com'], /gog_gmail_forwarding_delete/],
+    ['settings', ['autoforward', 'get'], /gog_gmail_autoforward_get or gog_gmail_autoforward_update/],
+    ['autoforward', ['edit', '--disable'], /gog_gmail_autoforward_get or gog_gmail_autoforward_update/],
+    ['settings', ['filters', 'create', '--from=x@y.com', '--add-label=L'], /gog_gmail_filters_create/],
+    ['delegates', ['remove', 'x@example.com'], /gog_gmail_delegates_list, gog_gmail_delegates_get, gog_gmail_delegates_add or gog_gmail_delegates_remove/],
+    ['settings', ['delegates', 'list'], /gog_gmail_delegates_list/],
+    ['settings', ['filters', 'export', '--out=x.xml'], /gog_gmail_filters_export/],
+    ['filters', ['list'], /gog_gmail_filters_list/],
+    ['filters', [], /gog_gmail_filters_list, gog_gmail_filters_get, gog_gmail_filters_create, gog_gmail_filters_delete or gog_gmail_filters_export/],
+  ])('refuses %s %j, naming the dedicated tools', (sub, args, tools) => {
+    const refusal = vetGmailRun(sub, args);
+    expect(refusal).toMatch(/can forward or hand over mail and is not available through gog_gmail_run/);
+    expect(refusal).toMatch(/Use the dedicated tool instead: /);
+    expect(refusal).toMatch(tools);
   });
 });
 
@@ -195,8 +301,8 @@ describe('vetGmailRun — batch delete, send-as aliases, vacation responder', ()
   });
 
   it('still refuses the settings that route mail elsewhere', () => {
-    expect(vetGmailRun('filters', ['create'])).toMatch(/gog_gmail_\*/);
-    expect(vetGmailRun('settings', ['forwarding', 'add'])).toMatch(/gog_gmail_\*/);
+    expect(vetGmailRun('filters', ['create'])).toMatch(/gog_gmail_filters_create/);
+    expect(vetGmailRun('settings', ['forwarding', 'add'])).toMatch(/gog_gmail_forwarding_create/);
     expect(vetGmailRun('autoreply', [])).toMatch(/gog_gmail_autoreply/);
   });
 });

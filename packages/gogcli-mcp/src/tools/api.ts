@@ -35,6 +35,7 @@ export const DISPATCH_API_BLOCKED: Record<string, Array<{ method: RegExp; names:
     { method: /(?:^|\.)permissions\.(?:create|update)$/i, names: ['permissions.create', 'permissions.update'], does: 'grants access to a file', tool: 'gog_drive_share' },
     { method: /(?:^|\.)comments\.create$/i, names: ['comments.create'], does: 'notifies the file\'s owner and anyone it mentions', tool: 'gog_drive_comments_add / gog_docs_comments_add' },
     { method: /(?:^|\.)replies\.create$/i, names: ['replies.create'], does: 'notifies the comment thread', tool: 'gog_drive_comments_reply / gog_docs_comments_reply' },
+    { method: /(?:^|\.)changes\.watch$/i, names: ['changes.watch'], does: 'sends Drive change notifications to a caller-chosen URL', tool: 'gog_drive_changes_watch' },
   ],
   classroom: [
     { method: /(?:^|\.)courses\.announcements\.create$/i, names: ['courses.announcements.create'], does: 'posts to a class', tool: 'gog_classroom_announcements_create' },
@@ -43,6 +44,13 @@ export const DISPATCH_API_BLOCKED: Record<string, Array<{ method: RegExp; names:
     { method: /(?:^|\.)courses\.teachers\.create$/i, names: ['courses.teachers.create'], does: 'gives someone teacher access to a class', tool: 'gog_classroom_teachers_add' },
     { method: /(?:^|\.)courses\.coursework\.create$/i, names: ['courses.courseWork.create'], does: 'posts coursework to a class', tool: 'gog_classroom_coursework_create' },
     { method: /(?:^|\.)studentsubmissions\.return$/i, names: ['courses.courseWork.studentSubmissions.return'], does: 'returns work to a student', tool: 'gog_classroom_submissions_return' },
+    // Method ids verified with `gog api describe classroom v1 --json` (gog 0.48.2).
+    { method: /(?:^|\.)userprofiles\.guardianinvitations\.create$/i, names: ['userProfiles.guardianInvitations.create'], does: 'emails a guardian invitation', tool: 'gog_classroom_guardian_invitations_create' },
+    { method: /(?:^|\.)userprofiles\.guardians\.delete$/i, names: ['userProfiles.guardians.delete'], does: 'removes a student\'s guardian', tool: 'gog_classroom_guardians_delete' },
+    { method: /(?:^|\.)courses\.courseworkmaterials\.create$/i, names: ['courses.courseWorkMaterials.create'], does: 'can publish material to a class', tool: 'gog_classroom_materials_create' },
+    { method: /(?:^|\.)courses\.courseworkmaterials\.patch$/i, names: ['courses.courseWorkMaterials.patch'], does: 'can publish material to a class', tool: 'gog_classroom_materials_update' },
+    { method: /(?:^|\.)courses\.coursework\.modifyassignees$/i, names: ['courses.courseWork.modifyAssignees'], does: 'can show coursework to more students', tool: 'gog_classroom_coursework_assignees' },
+    { method: /(?:^|\.)courses\.announcements\.modifyassignees$/i, names: ['courses.announcements.modifyAssignees'], does: 'can show an announcement to more students', tool: 'gog_classroom_announcements_assignees' },
   ],
   calendar: [
     { method: /(?:^|\.)events\.(?:insert|import|quickadd)$/i, names: ['events.insert', 'events.import', 'events.quickAdd'], does: 'can put an event on guests\' calendars', tool: 'gog_calendar_create' },
@@ -52,6 +60,7 @@ export const DISPATCH_API_BLOCKED: Record<string, Array<{ method: RegExp; names:
   gmail: [
     { method: /(?:^|\.)settings\.sendas\.create$/i, names: ['users.settings.sendAs.create'], does: 'makes Google email the address and adds a sending identity', tool: 'gog_gmail_sendas_create' },
     { method: /(?:^|\.)settings\.updatevacation$/i, names: ['users.settings.updateVacation'], does: 'can turn on an auto-reply to every sender', tool: 'gog_gmail_vacation_update' },
+    { method: /(?:^|\.)users\.watch$/i, names: ['users.watch'], does: 'sends Gmail push notifications for the mailbox to a caller-chosen Pub/Sub topic', tool: 'gog_gmail_watch_start' },
   ],
   script: [{ method: /(?:^|\.)scripts\.run$/i, names: ['scripts.run'], does: 'executes code with this account\'s authority', tool: 'gog_appscript_run_function' }],
   // Method ids verified with `gog api describe <api> <version> --json` (gog 0.48.2).
