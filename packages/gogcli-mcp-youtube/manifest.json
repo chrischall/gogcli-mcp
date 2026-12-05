@@ -114,6 +114,66 @@
     {
       "name": "gog_auth_run",
       "description": "Run any gog auth subcommand (escape hatch)"
+    },
+    {
+      "name": "gog_youtube_run",
+      "description": "Run any gog youtube subcommand (escape hatch)"
+    },
+    {
+      "name": "gog_youtube_search",
+      "description": "Search YouTube for videos, channels or playlists"
+    },
+    {
+      "name": "gog_youtube_videos_list",
+      "description": "Get videos by ID, the most-popular chart, or your liked/disliked videos"
+    },
+    {
+      "name": "gog_youtube_channels_list",
+      "description": "Get channels by ID, or your own channel"
+    },
+    {
+      "name": "gog_youtube_activities_list",
+      "description": "List a channel's recent activity, or your own"
+    },
+    {
+      "name": "gog_youtube_comments_list",
+      "description": "List comment threads on a video, or comments mentioning a channel"
+    },
+    {
+      "name": "gog_youtube_playlists_list",
+      "description": "List a channel's playlists, or your own"
+    },
+    {
+      "name": "gog_youtube_playlists_items_list",
+      "description": "List the videos in a playlist (LL = your liked videos)"
+    },
+    {
+      "name": "gog_youtube_playlists_create",
+      "description": "Create a playlist (asks first when public or unlisted)"
+    },
+    {
+      "name": "gog_youtube_playlists_add",
+      "description": "Add a video to one of your playlists"
+    },
+    {
+      "name": "gog_youtube_playlists_remove",
+      "description": "Remove a video from one of your playlists"
+    },
+    {
+      "name": "gog_youtube_playlists_delete",
+      "description": "Permanently delete one of your playlists (asks first)"
+    },
+    {
+      "name": "gog_youtube_subscriptions_list",
+      "description": "List the channels you're subscribed to"
+    },
+    {
+      "name": "gog_youtube_subscriptions_subscribe",
+      "description": "Subscribe to a channel"
+    },
+    {
+      "name": "gog_youtube_subscriptions_unsubscribe",
+      "description": "Unsubscribe from a channel"
     }
   ],
   "compatibility": {
