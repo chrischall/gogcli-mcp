@@ -82,12 +82,21 @@ export function confineRemote(remote: string): string {
   return remote;
 }
 
+// readOnlyHint stays true (nothing in the account or the remote changes), but
+// the pull/clone does write local files, so the description says so.
+const PULL_NOTE = ' Unless noPull, first pulls the backup repository from the config\'s remote (or clones it '
+  + 'if it is missing), which writes the local repository; the remote itself is never changed.';
+
 const pathDesc = (what: string) => `${what}, inside the allowed file roots (default: gog's own location)`;
 
+// The read tools take no `remote`, and their schemas are strict so one passed
+// anyway is refused, not silently dropped. With no local repository a read
+// clones it (gog's cloneReadRepo), and the clone's origin is the remote named
+// here; a later push goes to that origin while its confirmation shows only the
+// config's remote. So the push destination is chosen only on the gated tools.
 const readParams = {
   config: z.string().optional().describe(pathDesc('Backup config file path')),
   repo: z.string().optional().describe(pathDesc('Local backup repository path')),
-  remote: z.string().optional().describe('Backup git remote URL (default: from the backup config). A local path must be inside the allowed file roots.'),
   identity: z.string().optional().describe(pathDesc('Local age identity (private key) path')),
   noPull: z.boolean().optional().describe('Use the local repository as it is, without pulling from the remote first'),
 };
@@ -95,7 +104,7 @@ const readParams = {
 const writeParams = {
   config: readParams.config,
   repo: readParams.repo,
-  remote: readParams.remote,
+  remote: z.string().optional().describe('Backup git remote URL (default: from the backup config). A local path must be inside the allowed file roots.'),
   identity: readParams.identity,
   recipients: z.array(z.string()).optional().describe('Public age recipients the shards are encrypted to (default: from the config, else the identity\'s own key)'),
   noPush: z.boolean().optional().describe('Commit to the local repository only and do not push to the remote. Nothing leaves this machine, so no confirmation is asked, unless remote is also given: that stores the remote on the repository (and, for init, in the backup config), where a later push uses it, so it is confirmed like a push.'),
@@ -199,9 +208,9 @@ async function confirmPush(
 export function registerExtraBackupTools(server: McpServer): void {
   server.registerTool('gog_backup_status', {
     description: 'Inspect the encrypted gog backup without decrypting it: repository, export time, services, '
-      + 'account hashes, shard count and per-kind row counts. Pulls the repository from its remote first unless noPull.',
+      + 'account hashes, shard count and per-kind row counts.' + PULL_NOTE,
     annotations: { readOnlyHint: true, openWorldHint: true },
-    inputSchema: z.object(readParams),
+    inputSchema: z.strictObject(readParams),
   }, async (flags) => {
     const args: GogArg[] = ['backup', 'status'];
     pushCommonFlags(args, flags);
@@ -210,9 +219,9 @@ export function registerExtraBackupTools(server: McpServer): void {
 
   server.registerTool('gog_backup_verify', {
     description: 'Decrypt every shard of the gog backup with the local age identity and check it against the '
-      + 'manifest (hashes, sizes, row counts). Pulls first unless noPull.',
+      + 'manifest (hashes, sizes, row counts).' + PULL_NOTE,
     annotations: { readOnlyHint: true, openWorldHint: true },
-    inputSchema: z.object(readParams),
+    inputSchema: z.strictObject(readParams),
   }, async (flags) => {
     const args: GogArg[] = ['backup', 'verify'];
     pushCommonFlags(args, flags);
@@ -318,7 +327,7 @@ export function registerExtraBackupTools(server: McpServer): void {
     // so a re-export into the same directory replaces files: a local write that
     // can destroy data.
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       out: z.string().optional().describe('Export directory, inside the allowed file roots (default: gog-backup-export in the first file root)'),
       gmailFormat: z.enum(['eml', 'markdown', 'both']).optional().describe('Gmail message format (gog default: eml)'),
       gmailAttachments: z.enum(['extract', 'none']).optional().describe('Gmail attachments for markdown/both: extract to files or skip (gog default: extract)'),
@@ -341,7 +350,7 @@ export function registerExtraBackupTools(server: McpServer): void {
       + 'the exact bytes. An existing file at out is overwritten.',
     // `out` overwrites a local file (os.WriteFile), so this is not a read.
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
-    inputSchema: z.object({
+    inputSchema: z.strictObject({
       shard: z.string().describe('Manifest shard path, e.g. data/gmail/<hash>/messages-0001.jsonl.gz.age'),
       pretty: z.boolean().optional().describe('Pretty-print each JSONL row'),
       out: z.string().optional().describe('Write the decrypted JSONL to this file (inside the allowed file roots) instead of returning it'),

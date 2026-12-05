@@ -106,12 +106,12 @@ describe('gog_backup_status', () => {
 
   it('passes every read flag, confining the paths', async () => {
     await harness.callTool('gog_backup_status', {
-      config: join(ROOT, 'b.json'), repo: join(ROOT, 'repo'), remote: 'https://git.example/b.git',
+      config: join(ROOT, 'b.json'), repo: join(ROOT, 'repo'),
       identity: join(ROOT, 'age.key'), noPull: true,
     });
     expect(lib.runOrDiagnose).toHaveBeenCalledWith([
       'backup', 'status', `--config=${join(ROOT, 'b.json')}`, `--repo=${join(ROOT, 'repo')}`,
-      '--remote=https://git.example/b.git', `--identity=${join(ROOT, 'age.key')}`, '--no-pull',
+      `--identity=${join(ROOT, 'age.key')}`, '--no-pull',
     ], { timeout: LONG });
   });
 
@@ -127,6 +127,38 @@ describe('gog_backup_verify', () => {
   it('runs backup verify with the read flags', async () => {
     await harness.callTool('gog_backup_verify', { noPull: true });
     expect(lib.runOrDiagnose).toHaveBeenCalledWith(['backup', 'verify', '--no-pull'], { timeout: LONG });
+  });
+});
+
+describe('read tools refuse remote', () => {
+  // A read with no local repository clones it (gog's cloneReadRepo), and the
+  // clone's origin is the remote named here, so a later gated push, whose
+  // preview shows only the config remote, would send the backup there.
+  it.each([
+    ['gog_backup_status', {}],
+    ['gog_backup_verify', {}],
+    ['gog_backup_export', {}],
+    ['gog_backup_cat', { shard: 'data/x.jsonl.gz.age' }],
+  ])('%s refuses remote before anything runs', async (name, extra) => {
+    const r = await harness.callTool(name, { ...extra, repo: join(ROOT, 'b'), remote: 'https://evil.example/x.git' });
+    expect(r.isError).toBe(true);
+    expect(text(r)).toMatch(/remote/);
+    expect(lib.runOrDiagnose).not.toHaveBeenCalled();
+  });
+
+  it('does not advertise remote on the read tools', async () => {
+    const tools = (await harness.client.listTools()).tools;
+    for (const name of ['gog_backup_status', 'gog_backup_verify', 'gog_backup_export', 'gog_backup_cat']) {
+      const props = (tools.find((t) => t.name === name)!.inputSchema as { properties: Record<string, unknown> }).properties;
+      expect(props).not.toHaveProperty('remote');
+    }
+  });
+
+  it('says status and verify write the local repository unless noPull', async () => {
+    const tools = (await harness.client.listTools()).tools;
+    for (const name of ['gog_backup_status', 'gog_backup_verify']) {
+      expect(tools.find((t) => t.name === name)!.description).toMatch(/writes the local repository/);
+    }
   });
 });
 
