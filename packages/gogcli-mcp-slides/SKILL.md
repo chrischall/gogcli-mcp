@@ -5,7 +5,7 @@ description: Use when the user asks to create, edit, read, or export Google Slid
 
 # gogcli-mcp-slides
 
-Extended Google Slides MCP server via [gogcli](https://github.com/openclaw/gogcli) — 18 tools: auth + 12 Slides + 1 run escape hatch.
+Extended Google Slides MCP server via [gogcli](https://github.com/openclaw/gogcli) — 57 tools: 8 auth + 7 base Slides (including the `gog_slides_run` escape hatch) + 41 Slides authoring tools + `gog_upload_slots`.
 
 - **Source:** [github.com/chrischall/gogcli-mcp](https://github.com/chrischall/gogcli-mcp)
 
@@ -47,9 +47,10 @@ Extended Google Slides MCP server via [gogcli](https://github.com/openclaw/gogcl
 | `gog_slides_unskip_slide` | Include a previously skipped slide again |
 | `gog_slides_read_slide` | Read the content of a slide |
 | `gog_slides_update_notes` | Update speaker notes |
+| `gog_slides_paragraph_style` | Set paragraph alignment, direction, indentation and spacing on one element |
 | `gog_slides_replace_slide` | Replace the image on an existing slide |
 
-Plus 5 auth tools and `gog_slides_run` for anything not covered.
+Plus the rest of the authoring tools (see `manifest.json`), 8 auth tools, and `gog_slides_run` for anything not covered.
 
 ## Files on a hosted deployment
 

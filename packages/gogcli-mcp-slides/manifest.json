@@ -210,6 +210,10 @@
       "description": "Apply range-scoped text styling to one page element."
     },
     {
+      "name": "gog_slides_paragraph_style",
+      "description": "Set paragraph alignment, direction, indentation and spacing on one element."
+    },
+    {
       "name": "gog_slides_link",
       "description": "Apply or clear a hyperlink on a text range in one element."
     },

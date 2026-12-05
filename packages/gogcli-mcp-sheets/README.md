@@ -3,7 +3,7 @@
 > [!WARNING]
 > **AI-developed project.** This codebase was built and is actively maintained by [Claude Code](https://www.anthropic.com/claude). Review all code and tool permissions before use.
 
-Extended Google Sheets [MCP](https://modelcontextprotocol.io) server via [gogcli](https://github.com/openclaw/gogcli). Includes auth tools plus 55 additional dedicated Sheets tools for tab management, formatting, named ranges, Connected Sheets, and more.
+Extended Google Sheets [MCP](https://modelcontextprotocol.io) server via [gogcli](https://github.com/openclaw/gogcli). Includes auth tools plus 64 additional dedicated Sheets tools for tab management, formatting, named ranges, Connected Sheets, and more.
 
 ## Requirements
 
@@ -44,15 +44,17 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 claude mcp add gogcli-sheets -- gogcli-mcp-sheets
 ```
 
-## Extra Sheets Tools (59)
+## Extra Sheets Tools (64)
 
-Plus 8 auth tools and 8 base Sheets tools (get, update, append, clear, metadata, create, find-replace, run) — 75 in all.
+Plus 8 auth tools and 8 base Sheets tools (get, update, append, clear, metadata, create, find-replace, run) — 80 in all.
 
 | Tool | Description |
 |------|-------------|
 | `gog_sheets_add_tab` | Add a new sheet tab |
 | `gog_sheets_delete_tab` | Delete a sheet tab |
 | `gog_sheets_rename_tab` | Rename a sheet tab |
+| `gog_sheets_duplicate_tab` | Duplicate a tab within the spreadsheet under a new name |
+| `gog_sheets_raw` | Dump the raw Sheets API response (Spreadsheets.Get) as lossless JSON |
 | `gog_sheets_copy` | Copy a sheet to another spreadsheet |
 | `gog_sheets_export` | Export as CSV, TSV, XLSX, PDF, ODS, or HTML |
 | `gog_sheets_freeze` | Freeze rows and/or columns |
