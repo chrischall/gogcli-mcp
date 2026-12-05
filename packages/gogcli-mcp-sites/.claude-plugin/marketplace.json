@@ -1,0 +1,36 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "gogcli-mcp-sites",
+  "owner": {
+    "name": "Chris Hall",
+    "email": "chris.c.hall@gmail.com"
+  },
+  "metadata": {
+    "description": "Google Sites for Claude via gogcli — auth + new Google Sites, listed and read as Drive files",
+    "version": "4.12.0"
+  },
+  "plugins": [
+    {
+      "name": "gogcli-mcp-sites",
+      "displayName": "gogcli (Sites)",
+      "source": "./",
+      "description": "Google Sites for Claude via gogcli — auth + new Google Sites, listed and read as Drive files",
+      "version": "4.12.0",
+      "author": {
+        "name": "Chris Hall"
+      },
+      "homepage": "https://github.com/chrischall/gogcli-mcp/tree/main/packages/gogcli-mcp-sites",
+      "repository": "https://github.com/chrischall/gogcli-mcp",
+      "license": "MIT",
+      "keywords": [
+        "google",
+        "sites",
+        "websites",
+        "drive",
+        "gogcli",
+        "gog"
+      ],
+      "category": "productivity"
+    }
+  ]
+}

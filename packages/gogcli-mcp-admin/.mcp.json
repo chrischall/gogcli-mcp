@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "gogcli-admin": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "gogcli-mcp-admin"
+      ],
+      "env": {
+        "GOG_ACCOUNT": "${GOG_ACCOUNT}",
+        "GOG_PATH": "${GOG_PATH}"
+      }
+    }
+  }
+}

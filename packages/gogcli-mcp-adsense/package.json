@@ -1,0 +1,44 @@
+{
+  "name": "gogcli-mcp-adsense",
+  "version": "4.12.0",
+  "mcpName": "io.github.chrischall/gogcli-mcp-adsense",
+  "description": "Google AdSense for Claude via gogcli — auth + read-only AdSense accounts, ad units, channels, payments and reports",
+  "author": "Claude Code (AI) <https://www.anthropic.com/claude>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chrischall/gogcli-mcp"
+  },
+  "type": "module",
+  "bin": {
+    "gogcli-mcp-adsense": "dist/index.js"
+  },
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc --noEmit && npm run bundle",
+    "bundle": "node ../../scripts/bundle.js src/index.ts dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@chrischall/mcp-utils": "^3.9.0",
+    "@modelcontextprotocol/server": "^2.3.1",
+    "zod": "^4.6.1"
+  },
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "claude",
+    "ai",
+    "google",
+    "gogcli",
+    "adsense",
+    "ads",
+    "reports",
+    "payments"
+  ]
+}

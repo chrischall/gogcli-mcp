@@ -1,0 +1,37 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "gogcli-mcp-groups",
+  "owner": {
+    "name": "Chris Hall",
+    "email": "chris.c.hall@gmail.com"
+  },
+  "metadata": {
+    "description": "Google Groups for Claude via gogcli — auth + Google Groups and their members via the Cloud Identity API (Workspace only)",
+    "version": "4.12.0"
+  },
+  "plugins": [
+    {
+      "name": "gogcli-mcp-groups",
+      "displayName": "gogcli (Groups)",
+      "source": "./",
+      "description": "Google Groups for Claude via gogcli — auth + Google Groups and their members via the Cloud Identity API (Workspace only)",
+      "version": "4.12.0",
+      "author": {
+        "name": "Chris Hall"
+      },
+      "homepage": "https://github.com/chrischall/gogcli-mcp/tree/main/packages/gogcli-mcp-groups",
+      "repository": "https://github.com/chrischall/gogcli-mcp",
+      "license": "MIT",
+      "keywords": [
+        "google",
+        "groups",
+        "cloud-identity",
+        "workspace",
+        "members",
+        "gogcli",
+        "gog"
+      ],
+      "category": "productivity"
+    }
+  ]
+}

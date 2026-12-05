@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "gogcli-youtube": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "gogcli-mcp-youtube"
+      ],
+      "env": {
+        "GOG_ACCOUNT": "${GOG_ACCOUNT}",
+        "GOG_PATH": "${GOG_PATH}"
+      }
+    }
+  }
+}

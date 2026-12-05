@@ -1,0 +1,36 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "gogcli-mcp-keep",
+  "owner": {
+    "name": "Chris Hall",
+    "email": "chris.c.hall@gmail.com"
+  },
+  "metadata": {
+    "description": "Google Keep for Claude via gogcli — auth + notes and attachments (Workspace only, via a service account with domain-wide delegation)",
+    "version": "4.12.0"
+  },
+  "plugins": [
+    {
+      "name": "gogcli-mcp-keep",
+      "displayName": "gogcli (Keep)",
+      "source": "./",
+      "description": "Google Keep for Claude via gogcli — auth + notes and attachments (Workspace only, via a service account with domain-wide delegation)",
+      "version": "4.12.0",
+      "author": {
+        "name": "Chris Hall"
+      },
+      "homepage": "https://github.com/chrischall/gogcli-mcp/tree/main/packages/gogcli-mcp-keep",
+      "repository": "https://github.com/chrischall/gogcli-mcp",
+      "license": "MIT",
+      "keywords": [
+        "google",
+        "keep",
+        "notes",
+        "workspace",
+        "gogcli",
+        "gog"
+      ],
+      "category": "productivity"
+    }
+  ]
+}

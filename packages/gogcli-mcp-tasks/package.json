@@ -1,0 +1,43 @@
+{
+  "name": "gogcli-mcp-tasks",
+  "version": "4.12.0",
+  "mcpName": "io.github.chrischall/gogcli-mcp-tasks",
+  "description": "Google Tasks for Claude via gogcli — auth + task lists and tasks (add, update, complete, move, clear)",
+  "author": "Claude Code (AI) <https://www.anthropic.com/claude>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chrischall/gogcli-mcp"
+  },
+  "type": "module",
+  "bin": {
+    "gogcli-mcp-tasks": "dist/index.js"
+  },
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc --noEmit && npm run bundle",
+    "bundle": "node ../../scripts/bundle.js src/index.ts dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --coverage",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@chrischall/mcp-utils": "^3.9.0",
+    "@modelcontextprotocol/server": "^2.3.1",
+    "zod": "^4.6.1"
+  },
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "claude",
+    "ai",
+    "google",
+    "gogcli",
+    "tasks",
+    "todo",
+    "task-lists"
+  ]
+}

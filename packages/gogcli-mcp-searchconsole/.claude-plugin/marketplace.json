@@ -1,0 +1,38 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "gogcli-mcp-searchconsole",
+  "owner": {
+    "name": "Chris Hall",
+    "email": "chris.c.hall@gmail.com"
+  },
+  "metadata": {
+    "description": "Google Search Console for Claude via gogcli — auth + sites, search analytics queries, sitemaps and URL inspection",
+    "version": "4.12.0"
+  },
+  "plugins": [
+    {
+      "name": "gogcli-mcp-searchconsole",
+      "displayName": "gogcli (Search Console)",
+      "source": "./",
+      "description": "Google Search Console for Claude via gogcli — auth + sites, search analytics queries, sitemaps and URL inspection",
+      "version": "4.12.0",
+      "author": {
+        "name": "Chris Hall"
+      },
+      "homepage": "https://github.com/chrischall/gogcli-mcp/tree/main/packages/gogcli-mcp-searchconsole",
+      "repository": "https://github.com/chrischall/gogcli-mcp",
+      "license": "MIT",
+      "keywords": [
+        "google",
+        "searchconsole",
+        "seo",
+        "search-analytics",
+        "sitemaps",
+        "webmasters",
+        "gogcli",
+        "gog"
+      ],
+      "category": "productivity"
+    }
+  ]
+}
