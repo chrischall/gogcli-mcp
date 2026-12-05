@@ -117,7 +117,9 @@ or Google rejects the whole request as `invalid_scope`:
 gog refuses `keep`, `groups` and `admin` in `gog auth add --services`; they are Workspace-only and
 work through a **service account with domain-wide delegation**, configured once, outside the
 wrapper (`gog auth keep --key <sa.json> <email>` for Keep, `gog auth service-account set <email>
---key <sa.json>` for Groups/Admin). The wrapper never takes a key path.
+--key <sa.json>` for Groups/Admin). The dedicated tools take no key path; the one exception is
+`gog_keep_run`, which forwards Keep's `--service-account <sa.json>` only after confining it to
+`GOG_FILE_ROOTS` like every other path flag.
 
 | Package | Scope(s) the service account is delegated | Enable this API |
 |---|---|---|
