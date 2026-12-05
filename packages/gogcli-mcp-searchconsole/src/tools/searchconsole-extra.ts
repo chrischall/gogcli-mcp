@@ -1,5 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
+import { errorResult } from '@chrischall/mcp-utils';
 import { accountParam, runOrDiagnose, pos } from '../../../gogcli-mcp/src/lib.js';
 import type { GogArg } from '../../../gogcli-mcp/src/lib.js';
 
@@ -33,12 +34,13 @@ export function registerExtraSearchconsoleTools(server: McpServer): void {
 
   server.registerTool('gog_searchconsole_query', {
     description: 'Query Search Console search analytics (clicks, impressions, CTR, position) for a property, grouped by dimensions. '
-      + 'Use the flat params for common queries, or `request` for a full SearchAnalyticsQueryRequest object; gog merges the flags over it.',
+      + 'Use EITHER the flat params (`from` and `to` required) OR `request`, a full SearchAnalyticsQueryRequest object; '
+      + 'gog ignores every flat param once `request` is given, so combining them is refused.',
     annotations: { readOnlyHint: true, openWorldHint: true },
     inputSchema: z.object({
       siteUrl: siteUrlParam,
-      from: z.string().optional().describe('Start date (YYYY-MM-DD)'),
-      to: z.string().optional().describe('End date (YYYY-MM-DD)'),
+      from: z.string().optional().describe('Start date (YYYY-MM-DD); required unless `request` is given'),
+      to: z.string().optional().describe('End date (YYYY-MM-DD); required unless `request` is given'),
       dimensions: z.string().optional().describe('Comma-separated dimensions: DATE, QUERY, PAGE, COUNTRY, DEVICE, SEARCH_APPEARANCE, HOUR (gog default: QUERY)'),
       type: z.enum(['WEB', 'IMAGE', 'VIDEO', 'NEWS', 'DISCOVER', 'GOOGLE_NEWS']).optional().describe('Search type (gog default: WEB)'),
       filters: z.array(z.string()).optional().describe('Dimension filters, each "dimension:operator:expression" (e.g. "country:equals:usa")'),
@@ -46,10 +48,25 @@ export function registerExtraSearchconsoleTools(server: McpServer): void {
       dataState: z.enum(['FINAL', 'ALL', 'HOURLY_ALL']).optional().describe('FINAL (settled data only), ALL (include fresh data) or HOURLY_ALL'),
       max: z.number().int().min(1).max(25000).optional().describe('Max rows to return, 1-25000 (gog default: 1000)'),
       offset: z.number().int().min(0).optional().describe('Row offset, for paging past `max` rows'),
-      request: z.record(z.string(), z.unknown()).optional().describe('A SearchAnalyticsQueryRequest as a JSON object (e.g. {"startDate":"2026-11-01","endDate":"2026-11-30","dimensions":["QUERY"]})'),
+      request: z.record(z.string(), z.unknown()).optional().describe('A SearchAnalyticsQueryRequest as a JSON object (e.g. {"startDate":"2026-11-01","endDate":"2026-11-30","dimensions":["QUERY"]}); replaces every flat param, which must then be omitted'),
       account: accountParam,
     }),
   }, async ({ siteUrl, from, to, dimensions, type, filters, aggregation, dataState, max, offset, request, account }) => {
+    if (request) {
+      // gog builds the request from --request alone and drops every flag
+      // (searchconsole_query_plan.go buildRequest), so a flat param beside it
+      // would be silently ignored — e.g. a filter returning unfiltered data.
+      const flat = { from, to, dimensions, type, filters, aggregation, dataState, max, offset };
+      const given = Object.entries(flat).filter(([, v]) => v !== undefined).map(([k]) => k);
+      if (given.length > 0) {
+        return errorResult(
+          `\`request\` cannot be combined with flat params (gog ignores them when \`request\` is given): ${given.join(', ')}. `
+          + 'Put them inside the request object, or drop `request`.',
+        );
+      }
+    } else if (!from || !to) {
+      return errorResult('`from` and `to` are both required unless `request` is given (dates as YYYY-MM-DD).');
+    }
     const args: GogArg[] = ['searchconsole', 'query', pos(siteUrl)];
     if (from) args.push(`--from=${from}`);
     if (to) args.push(`--to=${to}`);

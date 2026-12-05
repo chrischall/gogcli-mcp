@@ -65,9 +65,37 @@ describe('gog_searchconsole_sites_get', () => {
 });
 
 describe('gog_searchconsole_query', () => {
-  it('runs a bare query with only the site', async () => {
-    await harness.callTool('gog_searchconsole_query', { siteUrl: SITE });
-    expect(lib.runOrDiagnose).toHaveBeenCalledWith(['searchconsole', 'query', pos(SITE)], { account: undefined });
+  it('runs a minimal query with the site and date range', async () => {
+    await harness.callTool('gog_searchconsole_query', { siteUrl: SITE, from: '2026-11-01', to: '2026-11-30' });
+    expect(lib.runOrDiagnose).toHaveBeenCalledWith(
+      ['searchconsole', 'query', pos(SITE), '--from=2026-11-01', '--to=2026-11-30'],
+      { account: undefined },
+    );
+  });
+
+  it.each([
+    [{}],
+    [{ from: '2026-11-01' }],
+    [{ to: '2026-11-30' }],
+  ])('refuses a query with no request and an incomplete date range (%o)', async (dates) => {
+    const res = await harness.callTool('gog_searchconsole_query', { siteUrl: SITE, ...dates });
+    expect(res.isError).toBe(true);
+    expect(JSON.stringify(res.content)).toContain('`from` and `to` are both required unless `request` is given');
+    expect(lib.runOrDiagnose).not.toHaveBeenCalled();
+  });
+
+  it('refuses `request` combined with flat params (gog would silently ignore them)', async () => {
+    const res = await harness.callTool('gog_searchconsole_query', {
+      siteUrl: SITE,
+      request: { startDate: '2026-11-01', endDate: '2026-11-30' },
+      filters: ['country:equals:usa'],
+      offset: 0,
+    });
+    expect(res.isError).toBe(true);
+    const text = JSON.stringify(res.content);
+    expect(text).toContain('`request` cannot be combined with flat params');
+    expect(text).toContain('filters, offset');
+    expect(lib.runOrDiagnose).not.toHaveBeenCalled();
   });
 
   it('passes every flag, repeating --filter', async () => {
@@ -96,9 +124,9 @@ describe('gog_searchconsole_query', () => {
   });
 
   it('passes offset 0 explicitly', async () => {
-    await harness.callTool('gog_searchconsole_query', { siteUrl: SITE, offset: 0 });
+    await harness.callTool('gog_searchconsole_query', { siteUrl: SITE, from: '2026-11-01', to: '2026-11-30', offset: 0 });
     expect(lib.runOrDiagnose).toHaveBeenCalledWith(
-      ['searchconsole', 'query', pos(SITE), '--offset=0'],
+      ['searchconsole', 'query', pos(SITE), '--from=2026-11-01', '--to=2026-11-30', '--offset=0'],
       { account: undefined },
     );
   });
@@ -119,7 +147,7 @@ describe('gog_searchconsole_query', () => {
   });
 
   it('rejects an unknown search type', async () => {
-    const res = await harness.callTool('gog_searchconsole_query', { siteUrl: SITE, type: 'WEBS' });
+    const res = await harness.callTool('gog_searchconsole_query', { siteUrl: SITE, from: '2026-11-01', to: '2026-11-30', type: 'WEBS' });
     expect(res.isError).toBe(true);
     expect(lib.runOrDiagnose).not.toHaveBeenCalled();
   });
