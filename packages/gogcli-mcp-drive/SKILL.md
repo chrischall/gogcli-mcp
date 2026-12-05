@@ -48,8 +48,15 @@ Extended Google Drive MCP server via [gogcli](https://github.com/openclaw/gogcli
 | `gog_drive_comments_update` | Edit a comment |
 | `gog_drive_comments_delete` | Delete a comment |
 | `gog_drive_comments_reply` | Reply to a comment |
+| `gog_drive_raw` | Raw Drive API file resource as lossless JSON (e.g. `fields: "version"`) |
+| `gog_drive_inventory` | Read-only inventory of every file under a folder |
+| `gog_drive_bulk_remove_public` | Remove every public link permission across a tree (asks first, listing them) |
+| `gog_drive_bulk_update_role` | Change matching permission roles across a tree (asks first, with a fresh dry-run) |
+| `gog_drive_changes_poll` | Drive changes since the previous call (one poll; state file keeps the cursor) |
+| `gog_drive_changes_watch` | Notify an HTTPS webhook of Drive changes (asks first) |
+| `gog_drive_changes_stop` | Stop a Drive changes webhook channel |
 
-Plus 5 auth tools and 9 base Drive tools (ls, search, get, mkdir, rename, move, delete, share, run).
+Plus the remaining extra tools (see `manifest.json`), 8 auth tools, 11 base Drive tools and `gog_upload_slots`.
 
 ## Files on a hosted deployment
 

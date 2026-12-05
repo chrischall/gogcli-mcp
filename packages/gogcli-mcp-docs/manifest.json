@@ -244,6 +244,10 @@
       "description": "Resolve a comment's quoted anchor to its current Docs API index range, or report it as orphaned."
     },
     {
+      "name": "gog_docs_comments_poll",
+      "description": "Return the comments added or modified on a Doc since the previous call (one poll; the watermark persists in a state file)."
+    },
+    {
       "name": "gog_docs_find_range",
       "description": "Map literal text to its Docs API UTF-16 index range(s) for index-based edits."
     },
