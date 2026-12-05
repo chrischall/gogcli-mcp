@@ -35,7 +35,7 @@ A monorepo of [Model Context Protocol](https://modelcontextprotocol.io) servers 
 | [gogcli-mcp-admin](packages/gogcli-mcp-admin) | 23 | Auth + Workspace Admin directory (users, groups, group members, org units; Workspace admin only) |
 | [gogcli-mcp-adsense](packages/gogcli-mcp-adsense) | 34 | Auth + read-only AdSense (accounts, ad units, channels, payments, reports) |
 | [gogcli-mcp-analytics](packages/gogcli-mcp-analytics) | 11 | Auth + read-only GA4 (account summaries and reports) |
-| [gogcli-mcp-backup](packages/gogcli-mcp-backup) | 8 | Auth + encrypted Google account backups (`gog backup`: init, push, status, verify, export) |
+| [gogcli-mcp-backup](packages/gogcli-mcp-backup) | 15 | Auth + encrypted Google account backups (`gog backup`: init, push, gmail push, status, verify, export, cat) |
 | [gogcli-mcp-config](packages/gogcli-mcp-config) | 8 | Auth + gogcli's own configuration (`gog config`, per-account Gmail no-send guards) |
 
 Each package is a **standalone** MCP server. Install whichever one fits your needs — you don't need to install more than one.
