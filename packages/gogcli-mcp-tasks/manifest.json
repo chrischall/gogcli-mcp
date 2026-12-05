@@ -113,6 +113,54 @@
     {
       "name": "gog_auth_run",
       "description": "Run any gog auth subcommand (escape hatch)"
+    },
+    {
+      "name": "gog_tasks_lists",
+      "description": "List Google Task lists"
+    },
+    {
+      "name": "gog_tasks_list",
+      "description": "List tasks in a task list, with completion/due/updated filters"
+    },
+    {
+      "name": "gog_tasks_get",
+      "description": "Get a task by ID"
+    },
+    {
+      "name": "gog_tasks_add",
+      "description": "Add a task, optionally as a subtask or as repeated occurrences"
+    },
+    {
+      "name": "gog_tasks_done",
+      "description": "Mark a task as completed"
+    },
+    {
+      "name": "gog_tasks_delete",
+      "description": "Delete a task"
+    },
+    {
+      "name": "gog_tasks_run",
+      "description": "Run any gog tasks subcommand (escape hatch)"
+    },
+    {
+      "name": "gog_tasks_update",
+      "description": "Update a task's title, notes, due date or status"
+    },
+    {
+      "name": "gog_tasks_undo",
+      "description": "Mark a completed task as not completed"
+    },
+    {
+      "name": "gog_tasks_clear",
+      "description": "Clear completed tasks from a task list"
+    },
+    {
+      "name": "gog_tasks_lists_create",
+      "description": "Create a task list"
+    },
+    {
+      "name": "gog_tasks_raw",
+      "description": "Dump the raw Google Tasks API response for one task"
     }
   ],
   "compatibility": {
