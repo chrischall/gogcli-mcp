@@ -149,6 +149,15 @@ describe('confineRemote', () => {
     expect(() => confineRemote('C:\\repos\\b.git')).toThrow(/remote/);
   });
 
+  it.each([
+    '-utouch PWNED;:',
+    '--upload-pack=touch PWNED',
+    '  -uX:',
+    '-c core.sshCommand=x',
+  ])('refuses %s, which git would read as an option', (remote) => {
+    expect(() => confineRemote(remote)).toThrow(/starts with "-"/);
+  });
+
   it('refuses git transport helpers (ext:: runs a command)', () => {
     expect(() => confineRemote('ext::sh -c touch% /tmp/x')).toThrow(/transport/);
     expect(() => confineRemote('fd::3')).toThrow(/transport/);
@@ -182,14 +191,16 @@ describe('gog_backup_init', () => {
     await h.close();
   });
 
-  it('names the recipients when they are set and says when no remote is configured', async () => {
+  it('names the recipients and, with no remote in the config, never claims the run stays local', async () => {
     stubDryRun(JSON.stringify({ dry_run: true, op: 'backup.init', request: {
       repo: '/r', remote: '', identity: '/i', recipients: ['age1abc'], push: true,
     } }));
     const { harness: h, details } = await prompted();
     await h.callTool('gog_backup_init', {});
     expect(details()).toMatchObject({
-      remote: '(none configured: commits locally only)',
+      remote: '(none in the backup config: pushes to the repository\'s existing origin remote if it has one, '
+        + 'otherwise commits locally only)',
+      originNote: expect.stringMatching(/origin remote already set on the backup repository takes precedence/),
       encryptedFor: ['age1abc'],
     });
     await h.close();
@@ -241,6 +252,45 @@ describe('gog_backup_init', () => {
     expect(r.isError).toBe(true);
     expect(lib.runOrDiagnose).not.toHaveBeenCalled();
   });
+
+  it('refuses an option-shaped remote before anything runs, even with noPush', async () => {
+    const r = await harness.callTool('gog_backup_init', { remote: '-utouch PWNED;:', noPush: true, repo: join(ROOT, 'r.git') });
+    expect(r.isError).toBe(true);
+    expect(text(r)).toMatch(/starts with "-"/);
+    expect(lib.runOrDiagnose).not.toHaveBeenCalled();
+  });
+
+  it('with noPush AND a remote, still asks: storing the remote picks where a later push goes', async () => {
+    stubDryRun(JSON.stringify({ dry_run: true, op: 'backup.init', request: {
+      repo: '/r', remote: 'https://git.example/b', identity: '/i', recipients: null, push: false,
+    } }));
+    const { harness: h, seen, details } = await prompted();
+    await h.callTool('gog_backup_init', { remote: 'https://git.example/b', noPush: true });
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.params.message).toMatch(/storing this remote/);
+    expect(details()).toMatchObject({ remote: 'https://git.example/b', originNote: expect.any(String) });
+    expect(realCalls()).toEqual([[['backup', 'init', '--remote=https://git.example/b', '--no-push'], { timeout: LONG }]]);
+    await h.close();
+  });
+
+  it('with noPush AND a remote, does nothing when the user declines', async () => {
+    stubDryRun();
+    const { harness: h } = await prompted({ action: 'decline' });
+    const r = json(await h.callTool('gog_backup_init', { remote: 'https://git.example/b', noPush: true }));
+    expect(r).toMatchObject({ cancelled: true, action: 'backup.init' });
+    expect(realCalls()).toHaveLength(0);
+    await h.close();
+  });
+
+  it('with noPush AND a remote, is refused on a client that cannot be asked, pointing at omitting remote', async () => {
+    stubDryRun();
+    const h = await createTestHarness(registerExtraBackupTools);
+    const r = await h.callTool('gog_backup_init', { remote: 'https://git.example/b', noPush: true });
+    expect(json(r).reason).toBe('confirmation-unsupported');
+    expect(JSON.stringify(json(r))).toMatch(/omit remote/);
+    expect(realCalls()).toHaveLength(0);
+    await h.close();
+  });
 });
 
 describe('gog_backup_push', () => {
@@ -260,6 +310,7 @@ describe('gog_backup_push', () => {
       encryptedFor: ['age1abc'],
       repo: '/home/u/Projects/backup-gog',
       account: 'me@example.com',
+      originNote: expect.stringMatching(/takes precedence/),
     });
     expect(realCalls()).toEqual([[[
       'backup', 'push', '--services=gmail,drive', '--query=after:2026/01/01', '--max=50', '--include-spam-trash=false',
@@ -297,6 +348,17 @@ describe('gog_backup_push', () => {
     await h.close();
   });
 
+  it('with noPush AND a remote, asks first (gog sets that remote as the repository origin)', async () => {
+    stubDryRun();
+    const { harness: h, seen } = await prompted();
+    await h.callTool('gog_backup_push', { noPush: true, remote: 'https://git.example/b', account: 'me@example.com' });
+    expect(seen).toHaveLength(1);
+    expect(realCalls()).toEqual([[
+      ['backup', 'push', '--remote=https://git.example/b', '--no-push'], { account: 'me@example.com', timeout: LONG },
+    ]]);
+    await h.close();
+  });
+
   it('is refused with MCP_CONFIRM_ELICITATION=off, naming the switch', async () => {
     stubDryRun();
     process.env.MCP_CONFIRM_ELICITATION = 'off';
@@ -316,7 +378,9 @@ describe('gog_backup_push', () => {
     stubDryRun('not json');
     const { harness: h, details } = await prompted();
     await h.callTool('gog_backup_push', {});
-    expect(details()).toMatchObject({ remote: '(unknown)', encryptedFor: '(unknown)', plan: 'not json' });
+    expect(details()).toMatchObject({
+      remote: '(unknown)', originNote: expect.stringMatching(/takes precedence/), encryptedFor: '(unknown)', plan: 'not json',
+    });
     await h.close();
   });
 });
@@ -345,6 +409,15 @@ describe('gog_backup_gmail_push', () => {
     await h.callTool('gog_backup_gmail_push', { noPush: true });
     expect(seen).toHaveLength(0);
     expect(calls()).toEqual([[['backup', 'gmail', 'push', '--no-push'], { account: undefined, timeout: LONG }]]);
+    await h.close();
+  });
+
+  it('with noPush AND a remote, asks first', async () => {
+    stubDryRun();
+    const { harness: h, seen } = await prompted({ action: 'decline' });
+    await h.callTool('gog_backup_gmail_push', { noPush: true, remote: 'git@git.example:me/b.git' });
+    expect(seen).toHaveLength(1);
+    expect(realCalls()).toHaveLength(0);
     await h.close();
   });
 });

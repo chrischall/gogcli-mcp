@@ -125,15 +125,15 @@
     },
     {
       "name": "gog_backup_init",
-      "description": "Set up the encrypted backup (identity, config, repo, remote); confirmation-gated unless noPush"
+      "description": "Set up the encrypted backup (identity, config, repo, remote); confirmation-gated unless noPush without remote"
     },
     {
       "name": "gog_backup_push",
-      "description": "Export Google services into encrypted shards and push to the backup remote; confirmation-gated unless noPush"
+      "description": "Export Google services into encrypted shards and push to the backup remote; confirmation-gated unless noPush without remote"
     },
     {
       "name": "gog_backup_gmail_push",
-      "description": "Export Gmail only into encrypted shards and push to the backup remote; confirmation-gated unless noPush"
+      "description": "Export Gmail only into encrypted shards and push to the backup remote; confirmation-gated unless noPush without remote"
     },
     {
       "name": "gog_backup_export",
