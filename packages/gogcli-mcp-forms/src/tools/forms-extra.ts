@@ -63,6 +63,9 @@ async function readForm(formId: string, account: string | undefined) {
 const QUESTION_TYPES = ['text', 'paragraph', 'radio', 'checkbox', 'dropdown', 'scale', 'date', 'time'] as const;
 const EVENT_TYPES = ['RESPONSES', 'SCHEMA'] as const;
 
+/** Escape ',' for a kong slice flag (no `sep` tag), which splits each value on unescaped commas. */
+const escapeListComma = (value: string): string => value.replaceAll(',', '\\,');
+
 export function registerExtraFormsTools(server: McpServer): void {
   server.registerTool('gog_forms_raw', {
     description: 'Dump the raw Google Forms API response for a form (Forms.Get) as JSON, verbatim and lossless. '
@@ -169,10 +172,10 @@ export function registerExtraFormsTools(server: McpServer): void {
       type: z.enum(QUESTION_TYPES).optional().describe('Question type (gog default text)'),
       description: z.string().optional().describe('Question help text'),
       required: z.boolean().optional().describe('Whether an answer is required'),
-      options: z.array(z.string()).optional().describe('Choice options, for radio/checkbox/dropdown'),
+      options: z.array(z.string()).optional().describe('Choice options, for radio/checkbox/dropdown; one array element per option (commas inside an option are kept)'),
       index: z.number().int().min(0).optional().describe('Position to insert at (0-based; default append)'),
       points: z.number().int().positive().optional().describe('Quiz points, when correct is set'),
-      correct: z.array(z.string()).optional().describe('Correct answer value(s) for quiz grading'),
+      correct: z.array(z.string()).optional().describe('Correct answer value(s) for quiz grading; one element per answer, matching an option exactly (commas are kept)'),
       scaleLow: z.number().int().min(0).max(1).optional().describe('Scale minimum: 0 or 1 (gog default 1)'),
       scaleHigh: z.number().int().min(2).max(10).optional().describe('Scale maximum: 2 through 10 (gog default 5)'),
       scaleLowLabel: z.string().optional().describe('Label for the low end of a scale'),
@@ -190,10 +193,12 @@ export function registerExtraFormsTools(server: McpServer): void {
     if (type) args.push(`--type=${type}`);
     if (description) args.push(`--description=${description}`);
     if (required) args.push('--required');
-    for (const option of options ?? []) args.push(`--option=${option}`);
+    // gog's --option/--correct are kong slice flags split on ',': escape each comma so one
+    // value ("Yes, I agree") stays one value. kong's SplitEscaped turns `\,` back into ','.
+    for (const option of options ?? []) args.push(`--option=${escapeListComma(option)}`);
     if (index !== undefined) args.push(`--index=${index}`);
     if (points !== undefined) args.push(`--points=${points}`);
-    for (const answer of correct ?? []) args.push(`--correct=${answer}`);
+    for (const answer of correct ?? []) args.push(`--correct=${escapeListComma(answer)}`);
     if (scaleLow !== undefined) args.push(`--scale-low=${scaleLow}`);
     if (scaleHigh !== undefined) args.push(`--scale-high=${scaleHigh}`);
     if (scaleLowLabel) args.push(`--scale-low-label=${scaleLowLabel}`);
