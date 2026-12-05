@@ -114,6 +114,110 @@
     {
       "name": "gog_auth_run",
       "description": "Run any gog auth subcommand (escape hatch)"
+    },
+    {
+      "name": "gog_adsense_run",
+      "description": "Run any gog adsense subcommand (escape hatch)"
+    },
+    {
+      "name": "gog_adsense_accounts_list",
+      "description": "List the AdSense accounts the signed-in user can access"
+    },
+    {
+      "name": "gog_adsense_accounts_get",
+      "description": "Get one AdSense account (display name, time zone, state, creation time)"
+    },
+    {
+      "name": "gog_adsense_accounts_children",
+      "description": "List the child accounts of an AdSense manager (multiple customer management) account"
+    },
+    {
+      "name": "gog_adsense_adclients_list",
+      "description": "List the ad clients (product-level containers such as AFC, ca-pub-…) of an AdSense account"
+    },
+    {
+      "name": "gog_adsense_adclients_get",
+      "description": "Get one AdSense ad client by resource name"
+    },
+    {
+      "name": "gog_adsense_adclients_adcode",
+      "description": "Get the auto-ads site-level ad code (the site-wide script snippet) for an AdSense ad client"
+    },
+    {
+      "name": "gog_adsense_adunits_list",
+      "description": "List the ad units of an AdSense ad client"
+    },
+    {
+      "name": "gog_adsense_adunits_get",
+      "description": "Get one AdSense ad unit (display name, state, content ad settings)"
+    },
+    {
+      "name": "gog_adsense_adunits_adcode",
+      "description": "Get the embeddable ad code (HTML snippet) for one AdSense ad unit"
+    },
+    {
+      "name": "gog_adsense_adunits_linked_custom_channels",
+      "description": "List the custom channels an AdSense ad unit belongs to"
+    },
+    {
+      "name": "gog_adsense_customchannels_list",
+      "description": "List the custom channels (ad unit groupings used for reporting) of an AdSense ad client"
+    },
+    {
+      "name": "gog_adsense_customchannels_get",
+      "description": "Get one AdSense custom channel by resource name"
+    },
+    {
+      "name": "gog_adsense_customchannels_linked_adunits",
+      "description": "List the ad units in an AdSense custom channel"
+    },
+    {
+      "name": "gog_adsense_payments_list",
+      "description": "List an AdSense account's payments: past payouts and the current unpaid earnings balance"
+    },
+    {
+      "name": "gog_adsense_policyissues_list",
+      "description": "List the policy issues (violations that restrict or disable ad serving) on an AdSense account"
+    },
+    {
+      "name": "gog_adsense_policyissues_get",
+      "description": "Get one AdSense policy issue: the affected site/page, the action taken and the deadline to fix it"
+    },
+    {
+      "name": "gog_adsense_reports_saved_list",
+      "description": "List the saved reports defined in an AdSense account (run one with gog_adsense_reports_saved_query)"
+    },
+    {
+      "name": "gog_adsense_reports_saved_get",
+      "description": "Get a saved AdSense report's metadata (title and resource name)"
+    },
+    {
+      "name": "gog_adsense_sites_list",
+      "description": "List the sites added to an AdSense account, with their approval state"
+    },
+    {
+      "name": "gog_adsense_sites_get",
+      "description": "Get one AdSense site (domain, approval state, auto-ads setting)"
+    },
+    {
+      "name": "gog_adsense_urlchannels_list",
+      "description": "List the URL channels (URL-pattern groupings used for reporting) of an AdSense ad client"
+    },
+    {
+      "name": "gog_adsense_urlchannels_get",
+      "description": "Get one AdSense URL channel by resource name"
+    },
+    {
+      "name": "gog_adsense_alerts_list",
+      "description": "List an AdSense account's alerts (account-level warnings such as payment holds or site issues)"
+    },
+    {
+      "name": "gog_adsense_reports_query",
+      "description": "Run an ad-hoc AdSense report for an account"
+    },
+    {
+      "name": "gog_adsense_reports_saved_query",
+      "description": "Run a saved AdSense report (see gog_adsense_reports_saved_list) over a date range"
     }
   ],
   "compatibility": {
