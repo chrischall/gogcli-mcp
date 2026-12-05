@@ -5,7 +5,7 @@ import { accountParam, runOrDiagnose, registerRunTool, pageTokenParam, pageAlias
 import { annotateTruncatedList } from '../pagination.js';
 import { pos } from '../argv.js';
 import type { GogArg } from '../runner.js';
-import { CONFIRM_FALLBACK_DESCRIPTION, confirmTokenParam, flagValue, gatedElsewhere, refusedInRun, requireDispatchConfirmation, resultText } from '../dispatch-confirmation.js';
+import { CONFIRM_FALLBACK_DESCRIPTION, confirmTokenParam, flagValue, gatedElsewhere, lastFlagValue, refusedInRun, requireDispatchConfirmation, resultText } from '../dispatch-confirmation.js';
 
 // gog's spellings (internal/cmd/calendar.go; aliases per `gog schema` 0.41.0).
 // The run tool cannot tell whether an event has guests, so it refuses these
@@ -53,8 +53,9 @@ export function vetCalendarRun(subcommand: string, args: readonly string[]): str
   }
   // A Focus Time block auto-declines every conflicting invitation by default
   // (gog's --auto-decline defaults to all); gog_calendar_focus_time asks the
-  // user first. One that declines nobody is a private block and passes.
-  if ((sub === 'focus-time' || sub === 'focus') && flagValue(args, 'auto-decline')?.toLowerCase() !== 'none') {
+  // user first. One that declines nobody is a private block and passes; gog
+  // takes the LAST of a repeated --auto-decline, so that is the one read.
+  if ((sub === 'focus-time' || sub === 'focus') && lastFlagValue(args, 'auto-decline')?.toLowerCase() !== 'none') {
     return gatedElsewhere(what, via, 'auto-declines invitations and notifies their organizers (gog defaults --auto-decline to all)',
       'gog_calendar_focus_time');
   }

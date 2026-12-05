@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { registerRunTool } from './utils.js';
-import { flagValue, hasTrueFlag, refusedInRun } from '../dispatch-confirmation.js';
+import { flagValues, hasTrueFlag, refusedInRun } from '../dispatch-confirmation.js';
 
 /**
  * gog_photos_run refuses what cannot work through an MCP server: `picker
@@ -15,7 +15,7 @@ export function vetPhotosRun(subcommand: string, args: readonly string[]): strin
     return refusedInRun('gog photos picker --open', via, 'opens a browser on the gog host rather than on your screen',
       'Leave --open off and open the pickerUri from the result yourself.');
   }
-  if (flagValue(args, 'out') === '-') {
+  if (flagValues(args, 'out').includes('-')) {
     return refusedInRun(`gog photos ${sub} --out=-`, via, 'writes the media bytes to stdout, which would corrupt the JSON result',
       'Pass --out=<path> inside GOG_FILE_ROOTS instead.');
   }

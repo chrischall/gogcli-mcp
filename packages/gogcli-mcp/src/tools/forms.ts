@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { accountParam, runOrDiagnose, registerRunTool, pageTokenParam, pageAliasParam, resolvePageToken } from './utils.js';
 import { pos } from '../argv.js';
 import type { GogArg } from '../runner.js';
-import { gatedElsewhere, hasCommandWord, hasTrueFlag } from '../dispatch-confirmation.js';
+import { gatedElsewhere, hasCommandWord, lastBoolFlagIsTrue } from '../dispatch-confirmation.js';
 
 // gog 0.48.2 spellings (`gog schema --json`): `forms watch` (alias `watches`)
 // with `create` (aliases `add`, `new`); `publish` has no alias.
@@ -13,12 +13,14 @@ const WATCH_CREATE_WORDS = new Set(['create', 'add', 'new']);
 /**
  * gog_forms_run must not publish a form or start a watch: gog_forms_publish and
  * gog_forms_watch_create ask the user first. Unpublishing (closing the form to
- * respondents) reaches nobody and passes.
+ * respondents) reaches nobody and passes — but only when gog will really read
+ * --unpublish as true: its LAST occurrence bare or =true|1|yes. `=0`, `=no`
+ * and `--unpublish --unpublish=false` all publish.
  */
 export function vetFormsRun(subcommand: string, args: readonly string[]): string | undefined {
   const sub = subcommand.toLowerCase();
   const via = 'gog_forms_run';
-  if (sub === 'publish' && !hasTrueFlag(args, 'unpublish')) {
+  if (sub === 'publish' && !lastBoolFlagIsTrue(args, 'unpublish')) {
     return gatedElsewhere('gog forms publish', via, 'publishes the form to respondents', 'gog_forms_publish');
   }
   if (WATCH_SUBCOMMANDS.has(sub)) {

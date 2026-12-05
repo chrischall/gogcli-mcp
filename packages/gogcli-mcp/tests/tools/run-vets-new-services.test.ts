@@ -25,6 +25,14 @@ describe('vetFormsRun', () => {
     [['f1']],
     [['f1', '--accepting-responses=false']],
     [['f1', '--unpublish=false']],
+    // kong reads 0/no as false, and the LAST occurrence of a repeated flag wins.
+    [['f1', '--unpublish=0']],
+    [['f1', '--unpublish=no']],
+    [['f1', '--unpublish=NO']],
+    [['f1', '--unpublish=']],
+    [['f1', '--unpublish=maybe']],
+    [['f1', '--unpublish', '--unpublish=false']],
+    [['f1', '--unpublish=true', '--unpublish=0']],
   ])('refuses publish %j (it publishes the form to respondents)', (args) => {
     const refusal = vetFormsRun('publish', args);
     expect(refusal).toMatch(/not available through gog_forms_run/);
@@ -35,6 +43,10 @@ describe('vetFormsRun', () => {
     [['f1', '--unpublish']],
     [['f1', '--unpublish=true']],
     [['--unpublish', 'true', 'f1']],
+    [['f1', '--unpublish=1']],
+    [['f1', '--unpublish=YES']],
+    [['f1', '--unpublish=false', '--unpublish']],
+    [['f1', '--unpublish=no', '--unpublish=true']],
   ])('allows unpublishing %j', (args) => {
     expect(vetFormsRun('Publish', args)).toBeUndefined();
   });
@@ -92,6 +104,7 @@ describe('vetPhotosRun', () => {
     ['download', ['m1', '--out=-']],
     ['dl', ['m1', '--out', '-']],
     ['picker', ['download', 's1', '--out=-']],
+    ['download', ['m1', '--out=/tmp/x.jpg', '--out=-']],
   ])('refuses %s %j (binary on stdout would corrupt the JSON channel)', (sub, args) => {
     expect(vetPhotosRun(sub, args)).toMatch(/--out=-.*not available through gog_photos_run/);
   });
@@ -119,6 +132,10 @@ describe('vetYoutubeRun', () => {
     ['playlists', ['create', '--title=T', '--privacy=public']],
     ['playlist', ['create', '--title=T', '--privacy', 'unlisted']],
     ['playlists', ['create', '--privacy=PUBLIC']],
+    // gog takes the LAST of a repeated flag; any published occurrence refuses.
+    ['playlists', ['create', '--title=t', '--privacy=private', '--privacy=public']],
+    ['playlists', ['create', '--privacy', 'private', '--privacy', 'unlisted']],
+    ['playlists', ['create', '--privacy=public', '--privacy=private']],
   ])('refuses %s %j (publishes)', (sub, args) => {
     expect(vetYoutubeRun(sub, args)).toMatch(/gog_youtube_playlists_create.*asks the user/);
   });
@@ -127,6 +144,7 @@ describe('vetYoutubeRun', () => {
     ['playlists', ['create', '--title=T']],
     ['playlists', ['create', '--title=T', '--privacy=private']],
     ['playlists', ['create', '--privacy', 'private']],
+    ['playlists', ['create', '--title=T', '--privacy']],
     ['playlists', ['list', '--mine']],
     ['playlists', ['items', 'list', '--playlist-id=PL1']],
     ['search', ['list', 'cats']],
@@ -179,6 +197,9 @@ describe('vetCalendarRun focus-time', () => {
     ['focus-time', ['--from=2026-10-01T09:00:00Z', '--to=2026-10-01T10:00:00Z']],
     ['focus', ['--auto-decline=all']],
     ['Focus-Time', ['--auto-decline', 'new']],
+    // gog takes the LAST of a repeated --auto-decline.
+    ['focus-time', ['--auto-decline=none', '--auto-decline=all']],
+    ['focus', ['--auto-decline', 'none', '--auto-decline', 'new']],
   ])('refuses %s %j, naming gog_calendar_focus_time', (sub, args) => {
     const refusal = vetCalendarRun(sub, args);
     expect(refusal).toMatch(/not available through gog_calendar_run/);
@@ -188,6 +209,7 @@ describe('vetCalendarRun focus-time', () => {
   it('still allows a block that declines nobody', () => {
     expect(vetCalendarRun('focus-time', ['--auto-decline=none'])).toBeUndefined();
     expect(vetCalendarRun('focus', ['--auto-decline', 'NONE'])).toBeUndefined();
+    expect(vetCalendarRun('focus-time', ['--auto-decline=all', '--auto-decline=none'])).toBeUndefined();
   });
 });
 
