@@ -1,6 +1,6 @@
 {
   "name": "gogcli-mcp-adsense",
-  "version": "4.12.0",
+  "version": "4.13.0",
   "mcpName": "io.github.chrischall/gogcli-mcp-adsense",
   "description": "Google AdSense for Claude via gogcli — auth + read-only AdSense accounts, ad units, channels, payments and reports",
   "author": "Claude Code (AI) <https://www.anthropic.com/claude>",

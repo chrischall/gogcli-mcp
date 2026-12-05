@@ -7,7 +7,7 @@
   },
   "metadata": {
     "description": "Google Keep for Claude via gogcli — auth + notes and attachments (Workspace only, via a service account with domain-wide delegation)",
-    "version": "4.12.0"
+    "version": "4.13.0"
   },
   "plugins": [
     {
@@ -15,7 +15,7 @@
       "displayName": "gogcli (Keep)",
       "source": "./",
       "description": "Google Keep for Claude via gogcli — auth + notes and attachments (Workspace only, via a service account with domain-wide delegation)",
-      "version": "4.12.0",
+      "version": "4.13.0",
       "author": {
         "name": "Chris Hall"
       },

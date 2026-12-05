@@ -1,7 +1,7 @@
 {
   "name": "gogcli-mcp-youtube",
   "displayName": "gogcli (YouTube)",
-  "version": "4.12.0",
+  "version": "4.13.0",
   "description": "YouTube for Claude via gogcli — auth + videos, channels, playlists, comments, subscriptions and search (YouTube Data API v3)",
   "author": {
     "name": "Chris Hall",

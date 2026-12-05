@@ -7,7 +7,7 @@
   },
   "metadata": {
     "description": "Google Photos for Claude via gogcli — auth + app-created media and albums, uploads, and the Photos Picker",
-    "version": "4.12.0"
+    "version": "4.13.0"
   },
   "plugins": [
     {
@@ -15,7 +15,7 @@
       "displayName": "gogcli (Photos)",
       "source": "./",
       "description": "Google Photos for Claude via gogcli — auth + app-created media and albums, uploads, and the Photos Picker",
-      "version": "4.12.0",
+      "version": "4.13.0",
       "author": {
         "name": "Chris Hall"
       },

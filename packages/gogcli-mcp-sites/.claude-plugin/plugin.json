@@ -1,7 +1,7 @@
 {
   "name": "gogcli-mcp-sites",
   "displayName": "gogcli (Sites)",
-  "version": "4.12.0",
+  "version": "4.13.0",
   "description": "Google Sites for Claude via gogcli — auth + new Google Sites, listed and read as Drive files",
   "author": {
     "name": "Chris Hall",

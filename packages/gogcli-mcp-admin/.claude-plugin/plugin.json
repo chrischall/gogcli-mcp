@@ -1,7 +1,7 @@
 {
   "name": "gogcli-mcp-admin",
   "displayName": "gogcli (Admin)",
-  "version": "4.12.0",
+  "version": "4.13.0",
   "description": "Google Workspace Admin for Claude via gogcli — auth + Workspace users, groups, group members and org units (Admin SDK Directory API)",
   "author": {
     "name": "Chris Hall",

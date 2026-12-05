@@ -7,7 +7,7 @@
   },
   "metadata": {
     "description": "Google Tasks for Claude via gogcli — auth + task lists and tasks (add, update, complete, move, clear)",
-    "version": "4.12.0"
+    "version": "4.13.0"
   },
   "plugins": [
     {
@@ -15,7 +15,7 @@
       "displayName": "gogcli (Tasks)",
       "source": "./",
       "description": "Google Tasks for Claude via gogcli — auth + task lists and tasks (add, update, complete, move, clear)",
-      "version": "4.12.0",
+      "version": "4.13.0",
       "author": {
         "name": "Chris Hall"
       },
