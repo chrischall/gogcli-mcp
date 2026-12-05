@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createTestHarness } from '@chrischall/mcp-utils/test';
-import { authToolsFor } from '../../gogcli-mcp/src/lib.js';
+import { authToolsFor, registerAdminTools } from '../../gogcli-mcp/src/lib.js';
 import { registerExtraAdminTools } from '../src/tools/admin-extra.js';
 
 // Hand-maintained docs drift (see gogcli-mcp's server.test.ts): derive the
@@ -12,6 +12,7 @@ async function liveToolNames(): Promise<string[]> {
   // The same registrar list src/index.ts hands to runMcp.
   const harness = await createTestHarness((server) => {
     authToolsFor('people')(server as never);
+    registerAdminTools(server as never);
     registerExtraAdminTools(server as never);
   });
   const names = (await harness.listTools()).map((t) => t.name);
