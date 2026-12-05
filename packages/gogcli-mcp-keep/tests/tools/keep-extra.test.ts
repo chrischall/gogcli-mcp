@@ -124,6 +124,29 @@ describe('gog_keep_create', () => {
     expect(emptyList.isError).toBe(true);
     expect(lib.runOrDiagnose).not.toHaveBeenCalled();
   });
+
+  it('refuses blank text and blank items before calling gog', async () => {
+    const blankText = await harness.callTool('gog_keep_create', { text: '  \n ' });
+    expect(blankText.isError).toBe(true);
+    expect(text(blankText)).toMatch(/Pass text .* or items/);
+    const blankItem = await harness.callTool('gog_keep_create', { items: ['milk', ' '] });
+    expect(blankItem.isError).toBe(true);
+    expect(text(blankItem)).toMatch(/item 2 is blank/);
+    expect(lib.runOrDiagnose).not.toHaveBeenCalled();
+  });
+
+  it('escapes commas so gog keeps each item whole (kong splits --item on ",")', async () => {
+    await harness.callTool('gog_keep_create', { items: ['Buy milk, eggs', 'a\\b', 'ends in \\'] });
+    expect(lib.runOrDiagnose).toHaveBeenCalledWith(
+      ['keep', 'create', '--item=Buy milk\\, eggs', '--item=a\\b', '--item=ends in \\'], { account: undefined });
+  });
+
+  it('refuses an item with a backslash right before a comma, which gog cannot receive intact', async () => {
+    const result = await harness.callTool('gog_keep_create', { items: ['C:\\,D:'] });
+    expect(result.isError).toBe(true);
+    expect(text(result)).toMatch(/backslash immediately before a comma/);
+    expect(lib.runOrDiagnose).not.toHaveBeenCalled();
+  });
 });
 
 describe('gog_keep_attachment', () => {

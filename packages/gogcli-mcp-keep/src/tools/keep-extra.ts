@@ -73,6 +73,23 @@ export function noteSnapshot(text: string, noteId: string): NoteSnapshot {
   return snap;
 }
 
+/**
+ * gog's `--item` is a kong `[]string` with the default ',' separator, so an
+ * unescaped comma splits one checklist entry into several. kong's
+ * SplitEscaped turns `\,` into a literal comma and keeps every other
+ * backslash as written, so escaping each comma is exact, with one hole: a
+ * literal backslash directly before a comma has no spelling kong decodes back
+ * to `\,`, so that entry is refused rather than silently changed.
+ */
+function escapeKongListItem(item: string, position: number): string {
+  if (item.trim() === '') throw new Error(`Checklist item ${position} is blank.`);
+  if (item.includes('\\,')) {
+    throw new Error(`Checklist item ${position} has a backslash immediately before a comma, which gog cannot `
+      + 'receive intact (its list parser treats "\\," as an escaped comma). Rephrase that item.');
+  }
+  return item.replaceAll(',', '\\,');
+}
+
 export function registerExtraKeepTools(server: McpServer): void {
   server.registerTool('gog_keep_list', {
     description: 'List Google Keep notes (Workspace accounts only, via a service account with domain-wide delegation). '
@@ -123,20 +140,21 @@ export function registerExtraKeepTools(server: McpServer): void {
     inputSchema: z.object({
       title: z.string().optional().describe('Note title'),
       text: z.string().optional().describe('Note body text (a text note; not with items)'),
-      items: z.array(z.string()).optional().describe('Checklist entries, one per item (a checklist note; not with text)'),
+      items: z.array(z.string()).optional().describe('Checklist entries, one per item (a checklist note; not with text). '
+        + 'Commas inside an entry are kept; a backslash directly before a comma is not supported.'),
       account: keepAccountParam,
     }),
   }, async ({ title, text, items, account }) => {
     if (text !== undefined && items !== undefined) {
       throw new Error('text and items are mutually exclusive — a Keep note is either a text note or a checklist.');
     }
-    if (text === undefined && (items === undefined || items.length === 0)) {
+    if ((text === undefined || text.trim() === '') && (items === undefined || items.length === 0)) {
       throw new Error('Pass text (a text note) or items (a checklist with at least one entry).');
     }
     const args: GogArg[] = ['keep', 'create'];
     if (title) args.push(`--title=${title}`);
     if (text !== undefined) args.push(`--text=${text}`);
-    for (const item of items ?? []) args.push(`--item=${item}`);
+    (items ?? []).forEach((item, i) => args.push(`--item=${escapeKongListItem(item, i + 1)}`));
     return runOrDiagnose(args, { account });
   });
 
