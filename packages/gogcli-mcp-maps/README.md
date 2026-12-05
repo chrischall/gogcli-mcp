@@ -3,15 +3,15 @@
 > [!WARNING]
 > **AI-developed project.** This codebase was built and is actively maintained by [Claude Code](https://www.anthropic.com/claude). Review all code and tool permissions before use.
 
-Trip mapping [MCP](https://modelcontextprotocol.io) server via [gogcli](https://github.com/openclaw/gogcli). It finds places on Google (place id, name, address, Google Maps link and coordinates) and puts a trip's stops on a map as **pins, not a route**: each stop gets a Google Maps pin link, each day gets a Google Maps **shortlist** link that lets you save its places to your Google Maps Lists, and the whole trip becomes a KML file (plus a CSV) in Google Drive that you import into Google My Maps in three steps.
+Trip mapping [MCP](https://modelcontextprotocol.io) server via [gogcli](https://github.com/openclaw/gogcli). It finds places on Google (place id, name, address, Google Maps link and coordinates) and puts a trip's stops on a map as **pins, not a route**: each stop gets a Google Maps pin link, each day gets a Google Maps **shortlist** link that lets you save its places to your Google Maps Lists, and the whole trip becomes a KML file (plus a CSV) in Google Drive that you import into Google My Maps in three steps. Separate tools answer travel time and distance between places, and the address at a point.
 
-**It calls nothing outside gog.** Every Google request (Places, Geocoding, Drive) is a `gog` command; this package never calls Google itself, makes no network request of its own and never sees an API key.
+**It calls nothing outside gog.** Every Google request (Places, Geocoding, Directions, Distance Matrix, Drive) is a `gog` command; this package never calls Google itself, makes no network request of its own and never sees an API key.
 
 ## Why pins, a shortlist link and a KML file, and not a map it makes for you
 
 - **Google My Maps has no API.** There is no supported way to create or edit a My Maps map from code: no Drive file type to create, no REST endpoint. The only clients that do it drive the web app with your browser session, which this server will not do. So it writes a KML file (one folder per day, one pin colour per category) that My Maps imports as-is.
 - **Google Maps Lists ("Saved" → New list) have no API either.** Lists are created, filled and shared only in the Maps app or on the Maps web site; Google Takeout can export them but nothing can write one. The supported route is Google's documented [shortlist link](#shortlist-links-save-to-google-maps-lists): it opens Maps on a set of places and *you* save them. The server cannot make a List for you.
-- **Points on a map, not a route.** The stops are where you will be, not a drive between them. There is no directions link, no waypoint splitting and no travel mode. Each stop's link opens that one place: the place's own Google Maps link when gog returns one, otherwise `https://www.google.com/maps/search/?api=1&query=<name, address>&query_place_id=<id>` (or the coordinates, if the id cannot fit).
+- **Points on a map, not a route.** The stops are where you will be, not a drive between them. The trip map has no directions link, no waypoint splitting and no travel mode. (Travel time between two stops is a separate question for `gog_maps_directions` or `gog_maps_distance`; their answers stay in the chat and never go on the map.) Each stop's link opens that one place: the place's own Google Maps link when gog returns one, otherwise `https://www.google.com/maps/search/?api=1&query=<name, address>&query_place_id=<id>` (or the coordinates, if the id cannot fit).
 - **Maps URLs are capped at 2,048 characters.** A pin link that would be longer has its query text shortened; a shortlist that would be longer is split into several links.
 
 ## Requirements
@@ -27,11 +27,11 @@ gog auth add your@gmail.com --services drive
 
 ## Setup
 
-The places tools run `gog maps places search`, `gog maps places details` and `gog maps geocode`. gog reads the key from its own config; this server handles no key at all.
+The places tools run `gog maps places search`, `gog maps places details` and `gog maps geocode`; the travel tools run `gog maps directions`, `gog maps distance` and `gog maps reverse-geocode`. gog reads the key from its own config; this server handles no key at all.
 
 1. In the [Google Cloud console](https://console.cloud.google.com/), pick (or create) a project **with billing enabled**.
-2. Enable **Places API (New)** and **Geocoding API** for it.
-3. Create an API key (APIs & Services → Credentials) and restrict it to those two APIs.
+2. Enable **Places API (New)** and **Geocoding API** for it. For `gog_maps_directions` and `gog_maps_distance` also enable the legacy **Directions API** and **Distance Matrix API**: gog 0.48 calls the legacy endpoints, and Google stopped offering the legacy APIs to new projects in 2025, so check that your project can still enable them.
+3. Create an API key (APIs & Services → Credentials) and restrict it to those APIs.
 4. Store it in gog's config:
 
    ```bash
@@ -69,7 +69,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 claude mcp add gogcli-maps -- gogcli-mcp-maps
 ```
 
-## Tools (12)
+## Tools (15)
 
 Plus 8 auth tools (`gog_auth_*`, Drive scope by default).
 
@@ -78,6 +78,9 @@ Plus 8 auth tools (`gog_auth_*`, Drive scope by default).
 | `gog_places_search` | The single top Google match for free text (`near` is appended to the text as an area hint): place id, name, address, Maps link and lat/lng |
 | `gog_places_resolve` | Resolve 1-50 named stops (or known place ids or coordinates) to places: id, address, lat/lng, Maps link and a status each. Flags a top match whose name does not match as ambiguous |
 | `gog_places_details` | One place by id: name, address, Maps link and lat/lng |
+| `gog_maps_directions` | Travel options from one place to another (`mode`: driving, walking, bicycling or transit): Google's suggested routes with distance and travel time per leg, as gog returns them. Not cached |
+| `gog_maps_distance` | Distance and travel time for every origin × destination pair (at most 100) in one request. Each origin and destination is its own list item: an address or `place_id:<id>`. gog 0.48 splits on commas, so commas inside an address become spaces and `lat,lng` pairs are refused. Not cached |
+| `gog_maps_reverse_geocode` | The addresses and place ids Google has at a `lat`/`lng` point. Not cached |
 | `gog_trip_map` | Resolve every stop of a trip, warn about problems, return pin links and shortlist links by day, build KML + CSV, upload them to Drive `Trips/<title>`, and give the My Maps import steps |
 
 ### What a lookup does
@@ -146,6 +149,9 @@ Each `gog` maps command is one billed Google request on the key in gog's config,
 | `gog maps places search` | Text Search Pro (Places API (New)) | $32 per 1,000 | 5,000 |
 | `gog maps places details` | Place Details Pro (Places API (New)) | $17 per 1,000 | 5,000 |
 | `gog maps geocode` | Geocoding | $5 per 1,000 | 10,000 |
+| `gog maps reverse-geocode` | Geocoding | $5 per 1,000 | 10,000 (shared with `geocode`) |
+| `gog maps directions` | Directions (legacy) | see the pricing page | see the pricing page |
+| `gog maps distance` | Distance Matrix (legacy), billed per origin × destination pair | see the pricing page | see the pricing page |
 
 gog asks for the place id, display name, address and Maps link, which bills the Places calls at the Pro tier. There is no budget parameter: a lookup that is not cached costs one search (or one details) plus one geocode. Cache hits cost nothing.
 
@@ -167,6 +173,8 @@ Entries are found by the normalised search text and by place id. A stop whose pl
 Pass `refresh: true` to look again anyway. Only `gog_places_resolve` and `gog_places_details` take it.
 
 The other two tools always use the cache: `gog_places_search` and `gog_trip_map` have no `refresh` parameter.
+
+The travel tools (`gog_maps_directions`, `gog_maps_distance`, `gog_maps_reverse_geocode`) are never cached: the Maps Platform terms do not allow keeping their answers, so every call is a new billed request.
 
 ## Sharing
 

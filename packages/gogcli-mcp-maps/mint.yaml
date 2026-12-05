@@ -127,7 +127,9 @@ egress:
     - www.googleapis.com
     - googleapis.com
     # Reached by the gog CLI itself, never by this package's Node code:
-    # `gog maps places search|details` (Places API (New)) and `gog maps
-    # geocode` (Geocoding API), with the places_api_key in gog's config.
+    # `gog maps places search|details` (Places API (New)) on places, and
+    # `gog maps geocode|reverse-geocode` (Geocoding API) and `gog maps
+    # directions|distance` (legacy Directions / Distance Matrix APIs) on
+    # maps, with the places_api_key in gog's config.
     - places.googleapis.com
     - maps.googleapis.com
