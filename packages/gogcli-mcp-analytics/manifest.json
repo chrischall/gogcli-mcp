@@ -114,6 +114,18 @@
     {
       "name": "gog_auth_run",
       "description": "Run any gog auth subcommand (escape hatch)"
+    },
+    {
+      "name": "gog_analytics_run",
+      "description": "Run any gog analytics subcommand not covered by the other tools"
+    },
+    {
+      "name": "gog_analytics_accounts",
+      "description": "List GA4 account summaries and their properties"
+    },
+    {
+      "name": "gog_analytics_report",
+      "description": "Run a GA4 report for a property over a date range (dimensions, metrics, row paging)"
     }
   ],
   "compatibility": {

@@ -44,9 +44,9 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 claude mcp add gogcli-analytics -- gogcli-mcp-analytics
 ```
 
-## Tools (8)
+## Tools (11)
 
-The auth tools. The re-auth tools (`gog_auth_add_url` → `gog_auth_add_complete`) default `services` to `analytics`.
+The auth tools, the `gog_analytics_run` escape hatch, and two read-only GA4 tools. The re-auth tools (`gog_auth_add_url` → `gog_auth_add_complete`) default `services` to `analytics`.
 
 | Tool | Description |
 |------|-------------|
@@ -58,6 +58,9 @@ The auth tools. The re-auth tools (`gog_auth_add_url` → `gog_auth_add_complete
 | `gog_auth_status` | Show gogcli auth configuration |
 | `gog_auth_services` | List Google services and OAuth scopes supported by gogcli |
 | `gog_auth_run` | Run any gog auth subcommand (escape hatch) |
+| `gog_analytics_run` | Run any gog analytics subcommand not covered by the other tools |
+| `gog_analytics_accounts` | List GA4 account summaries and their properties |
+| `gog_analytics_report` | Run a GA4 report for a property over a date range (dimensions, metrics, row paging) |
 
 ## License
 

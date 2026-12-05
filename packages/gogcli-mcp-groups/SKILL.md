@@ -38,7 +38,7 @@ This server never takes a key path. The re-auth tools default to the `people` se
 }
 ```
 
-## Tools (8)
+## Tools (11)
 
 | Tool | Description |
 |------|-------------|
@@ -50,3 +50,6 @@ This server never takes a key path. The re-auth tools default to the `people` se
 | `gog_auth_status` | Show gogcli auth configuration |
 | `gog_auth_services` | List Google services and OAuth scopes supported by gogcli |
 | `gog_auth_run` | Run any gog auth subcommand (escape hatch) |
+| `gog_groups_run` | Run any gog groups subcommand not covered by the other tools |
+| `gog_groups_list` | List the Google Groups you belong to (Workspace only) |
+| `gog_groups_members` | List the members of a Google Group (Workspace only) |
