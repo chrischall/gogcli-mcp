@@ -287,6 +287,70 @@
       "description": "Delete (revoke) an invitation"
     },
     {
+      "name": "gog_classroom_courses_join",
+      "description": "Join a course as a student or teacher (asks first when joining someone else)"
+    },
+    {
+      "name": "gog_classroom_courses_leave",
+      "description": "Leave a course as a student or teacher (asks first when removing someone else)"
+    },
+    {
+      "name": "gog_classroom_courses_url",
+      "description": "Get the Classroom web URL of one or more courses"
+    },
+    {
+      "name": "gog_classroom_coursework_assignees",
+      "description": "Change which students a coursework item is assigned to (asks first when widening)"
+    },
+    {
+      "name": "gog_classroom_announcements_assignees",
+      "description": "Change which students an announcement is assigned to (asks first when widening)"
+    },
+    {
+      "name": "gog_classroom_materials_list",
+      "description": "List coursework materials in a course"
+    },
+    {
+      "name": "gog_classroom_materials_get",
+      "description": "Get one coursework material"
+    },
+    {
+      "name": "gog_classroom_materials_create",
+      "description": "Create a coursework material (asks first unless an unscheduled draft)"
+    },
+    {
+      "name": "gog_classroom_materials_update",
+      "description": "Update a coursework material (asks first when publishing)"
+    },
+    {
+      "name": "gog_classroom_materials_delete",
+      "description": "Delete a coursework material for good (asks first)"
+    },
+    {
+      "name": "gog_classroom_guardians_list",
+      "description": "List a student's guardians"
+    },
+    {
+      "name": "gog_classroom_guardians_get",
+      "description": "Get one guardian of a student"
+    },
+    {
+      "name": "gog_classroom_guardians_delete",
+      "description": "Remove a guardian from a student (asks first)"
+    },
+    {
+      "name": "gog_classroom_guardian_invitations_list",
+      "description": "List guardian invitations for a student"
+    },
+    {
+      "name": "gog_classroom_guardian_invitations_get",
+      "description": "Get one guardian invitation"
+    },
+    {
+      "name": "gog_classroom_guardian_invitations_create",
+      "description": "Invite a guardian for a student; Classroom emails them (asks first)"
+    },
+    {
       "name": "gog_classroom_profile_get",
       "description": "Get a classroom user profile (omit userId for self)"
     },
