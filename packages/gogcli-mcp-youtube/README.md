@@ -46,9 +46,33 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 claude mcp add gogcli-youtube -- gogcli-mcp-youtube
 ```
 
-## Tools (8)
+## Tools (23)
 
-The auth tools. The re-auth tools (`gog_auth_add_url` → `gog_auth_add_complete`) default `services` to `youtube`.
+### YouTube Tools (15)
+
+Reads use the selected account (OAuth `youtube.readonly`) when one is set; otherwise gog falls back to its configured `youtube_api_key`. Comments and every write need `youtube.force-ssl` (see Requirements). A public or unlisted `gog_youtube_playlists_create` and every `gog_youtube_playlists_delete` ask the user to confirm first.
+
+| Tool | Description |
+|------|-------------|
+| `gog_youtube_run` | Run any gog youtube subcommand (escape hatch) |
+| `gog_youtube_search` | Search YouTube for videos, channels or playlists |
+| `gog_youtube_videos_list` | Get videos by ID, the most-popular chart, or your liked/disliked videos |
+| `gog_youtube_channels_list` | Get channels by ID, or your own channel |
+| `gog_youtube_activities_list` | List a channel's recent activity, or your own |
+| `gog_youtube_comments_list` | List comment threads on a video, or comments mentioning a channel |
+| `gog_youtube_playlists_list` | List a channel's playlists, or your own |
+| `gog_youtube_playlists_items_list` | List the videos in a playlist (LL = your liked videos) |
+| `gog_youtube_playlists_create` | Create a playlist (asks first when public or unlisted) |
+| `gog_youtube_playlists_add` | Add a video to one of your playlists |
+| `gog_youtube_playlists_remove` | Remove a video from one of your playlists |
+| `gog_youtube_playlists_delete` | Permanently delete one of your playlists (asks first) |
+| `gog_youtube_subscriptions_list` | List the channels you're subscribed to |
+| `gog_youtube_subscriptions_subscribe` | Subscribe to a channel |
+| `gog_youtube_subscriptions_unsubscribe` | Unsubscribe from a channel |
+
+### Auth Tools (8)
+
+The re-auth tools (`gog_auth_add_url` → `gog_auth_add_complete`) default `services` to `youtube`.
 
 | Tool | Description |
 |------|-------------|
