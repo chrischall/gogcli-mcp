@@ -30,7 +30,7 @@ Google Tasks MCP server via [gogcli](https://github.com/openclaw/gogcli) — aut
 }
 ```
 
-## Tools (8)
+## Tools (20)
 
 | Tool | Description |
 |------|-------------|
@@ -42,3 +42,15 @@ Google Tasks MCP server via [gogcli](https://github.com/openclaw/gogcli) — aut
 | `gog_auth_status` | Show gogcli auth configuration |
 | `gog_auth_services` | List Google services and OAuth scopes supported by gogcli |
 | `gog_auth_run` | Run any gog auth subcommand (escape hatch) |
+| `gog_tasks_lists` | List Google Task lists |
+| `gog_tasks_list` | List tasks in a task list, with completion/due/updated filters |
+| `gog_tasks_get` | Get a task by ID |
+| `gog_tasks_add` | Add a task, optionally as a subtask or as repeated occurrences |
+| `gog_tasks_done` | Mark a task as completed |
+| `gog_tasks_delete` | Delete a task |
+| `gog_tasks_run` | Run any gog tasks subcommand (escape hatch) |
+| `gog_tasks_update` | Update a task's title, notes, due date or status |
+| `gog_tasks_undo` | Mark a completed task as not completed |
+| `gog_tasks_clear` | Clear completed tasks from a task list |
+| `gog_tasks_lists_create` | Create a task list |
+| `gog_tasks_raw` | Dump the raw Google Tasks API response for one task |
