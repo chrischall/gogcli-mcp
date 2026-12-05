@@ -14,13 +14,19 @@ Google Keep [MCP](https://modelcontextprotocol.io) server via [gogcli](https://g
 brew install gogcli
 ```
 
-Keep is **Google Workspace only**. The Keep API accepts no consumer OAuth: it works only through a service account with domain-wide delegation, which you configure once, outside this server:
+Keep is **Google Workspace only**. Consumer (`@gmail.com`) accounts cannot use it: the Keep API accepts no consumer OAuth and works only through a service account with domain-wide delegation, which a Workspace admin configures once, outside this server:
+
+1. Create a service account in a Google Cloud project with the Keep API enabled, and download its JSON key.
+2. In the Workspace Admin console, grant it domain-wide delegation for the `https://www.googleapis.com/auth/keep` scope.
+3. Store it in gog for the user it acts as:
 
 ```bash
 gog auth keep --key /path/to/service-account.json you@yourdomain.com
 ```
 
-This server never takes a key path. The re-auth tools default to the `people` service (gog cannot request a `keep` scope through `gog auth add`, and an empty service list would request every scope).
+gog then looks the key up by `--account` (each tool's `account` param, or `GOG_ACCOUNT`) and acts as that user. To act as another user in the domain, store the same key for their email too (`gog auth keep --key … them@yourdomain.com`) and pass `account`.
+
+This server never takes a key path: gog's `--service-account` flag is deliberately not exposed (and so neither is `--impersonate`, which gog reads only alongside it). The re-auth tools default to the `people` service (gog cannot request a `keep` scope through `gog auth add`, and an empty service list would request every scope).
 
 ## Installation
 
@@ -51,9 +57,9 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 claude mcp add gogcli-keep -- gogcli-mcp-keep
 ```
 
-## Tools (8)
+## Tools (15)
 
-The auth tools. The re-auth tools (`gog_auth_add_url` → `gog_auth_add_complete`) default `services` to `people`.
+The auth tools, the Keep tools and the `gog_keep_run` escape hatch. The re-auth tools (`gog_auth_add_url` → `gog_auth_add_complete`) default `services` to `people`.
 
 | Tool | Description |
 |------|-------------|
@@ -65,6 +71,13 @@ The auth tools. The re-auth tools (`gog_auth_add_url` → `gog_auth_add_complete
 | `gog_auth_status` | Show gogcli auth configuration |
 | `gog_auth_services` | List Google services and OAuth scopes supported by gogcli |
 | `gog_auth_run` | Run any gog auth subcommand (escape hatch) |
+| `gog_keep_list` | List notes (100 per page by default; `filter` takes a Keep API filter such as `trashed = true`) |
+| `gog_keep_get` | Get one note: title, body or checklist items, timestamps and attachment names |
+| `gog_keep_search` | Find notes whose title or body contains a text (case-insensitive, matched client-side over every note) |
+| `gog_keep_create` | Create a text note (`text`) or a checklist (`items`), not both |
+| `gog_keep_delete` | Permanently delete a note (no trash); shows the user its title and the first 200 characters and asks first |
+| `gog_keep_attachment` | Download an attachment (`notes/<id>/attachments/<id>`) to a file inside the allowed file roots; overwrites an existing file |
+| `gog_keep_run` | Run any gog keep subcommand not covered by the other tools (refuses `delete`; use `gog_keep_delete`) |
 
 ## License
 

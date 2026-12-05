@@ -113,6 +113,34 @@
     {
       "name": "gog_auth_run",
       "description": "Run any gog auth subcommand (escape hatch)"
+    },
+    {
+      "name": "gog_keep_list",
+      "description": "List Google Keep notes (Workspace only, via a service account)"
+    },
+    {
+      "name": "gog_keep_get",
+      "description": "Get one Google Keep note: title, body or checklist, timestamps and attachment names"
+    },
+    {
+      "name": "gog_keep_search",
+      "description": "Search Google Keep notes for text in the title or body (client-side match)"
+    },
+    {
+      "name": "gog_keep_create",
+      "description": "Create a Google Keep text note or checklist"
+    },
+    {
+      "name": "gog_keep_delete",
+      "description": "Permanently delete a Google Keep note (asks the user to confirm first)"
+    },
+    {
+      "name": "gog_keep_attachment",
+      "description": "Download a Google Keep note attachment to a file on the gog host"
+    },
+    {
+      "name": "gog_keep_run",
+      "description": "Run any gog keep subcommand not covered by the other tools"
     }
   ],
   "compatibility": {
