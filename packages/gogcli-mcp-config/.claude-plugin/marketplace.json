@@ -1,0 +1,36 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "gogcli-mcp-config",
+  "owner": {
+    "name": "Chris Hall",
+    "email": "chris.c.hall@gmail.com"
+  },
+  "metadata": {
+    "description": "gogcli configuration for Claude — auth + gog config (get, set, list, keys, path, per-account Gmail no-send guards)",
+    "version": "4.12.0"
+  },
+  "plugins": [
+    {
+      "name": "gogcli-mcp-config",
+      "displayName": "gogcli (Config)",
+      "source": "./",
+      "description": "gogcli configuration for Claude — auth + gog config (get, set, list, keys, path, per-account Gmail no-send guards)",
+      "version": "4.12.0",
+      "author": {
+        "name": "Chris Hall"
+      },
+      "homepage": "https://github.com/chrischall/gogcli-mcp/tree/main/packages/gogcli-mcp-config",
+      "repository": "https://github.com/chrischall/gogcli-mcp",
+      "license": "MIT",
+      "keywords": [
+        "google",
+        "config",
+        "settings",
+        "gmail",
+        "gogcli",
+        "gog"
+      ],
+      "category": "productivity"
+    }
+  ]
+}

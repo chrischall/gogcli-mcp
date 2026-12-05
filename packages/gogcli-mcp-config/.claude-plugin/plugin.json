@@ -1,0 +1,23 @@
+{
+  "name": "gogcli-mcp-config",
+  "displayName": "gogcli (Config)",
+  "version": "4.12.0",
+  "description": "gogcli configuration for Claude — auth + gog config (get, set, list, keys, path, per-account Gmail no-send guards)",
+  "author": {
+    "name": "Chris Hall",
+    "email": "chris.c.hall@gmail.com"
+  },
+  "homepage": "https://github.com/chrischall/gogcli-mcp/tree/main/packages/gogcli-mcp-config",
+  "repository": "https://github.com/chrischall/gogcli-mcp",
+  "license": "MIT",
+  "keywords": [
+    "google",
+    "config",
+    "settings",
+    "gmail",
+    "gogcli",
+    "gog"
+  ],
+  "skills": ".",
+  "mcpServers": "./.mcp.json"
+}

@@ -29,6 +29,8 @@ All under `packages/*` as an npm workspace. Single source of truth for version: 
 | `gogcli-mcp-admin` | `packages/gogcli-mcp-admin` | Auth + Admin SDK Directory: users, groups, members, org units (Workspace admin only) |
 | `gogcli-mcp-adsense` | `packages/gogcli-mcp-adsense` | Auth + read-only AdSense (accounts, ad units, channels, payments, reports) |
 | `gogcli-mcp-analytics` | `packages/gogcli-mcp-analytics` | Auth + read-only GA4 (account summaries, reports) |
+| `gogcli-mcp-backup` | `packages/gogcli-mcp-backup` | Auth + encrypted account backups (`gog backup`); no `_run` hatch, not in base |
+| `gogcli-mcp-config` | `packages/gogcli-mcp-config` | Auth + gog's own config (`gog config`, Gmail no-send guards); no `_run` hatch, not in base |
 
 ## Commands
 
@@ -291,7 +293,7 @@ This needed mcp-utils **0.23.0**: 0.22.0's `MEDIA_KEY` was anchored to a bare no
 
 ### Required gog version
 
-`runner.ts` exports `MIN_GOG_VERSION` — the minimum gogcli (`gog`) binary version the wrapper's tools assume. It's the single source of truth (keep this section in sync). When a change starts relying on a newer `gog` flag/subcommand, bump `MIN_GOG_VERSION` and label the PR **`gogcli-bump`** so the requirement change surfaces in its own release-notes section (`.github/release.yml`). Current floor: **gog ≥ 0.48.2**. A bump must also move **the `tag:` in all twenty-one `packages/*/mint.yaml` `dependencies` blocks** — those pin the `gog` release a hosted install provisions, so leaving them behind hands the child a binary older than the floor its tools assume. `scripts/check-runner-gog-version.mjs` checks those against the floor and fails `npm test` on any pin below it, so a missed one is a red build.
+`runner.ts` exports `MIN_GOG_VERSION` — the minimum gogcli (`gog`) binary version the wrapper's tools assume. It's the single source of truth (keep this section in sync). When a change starts relying on a newer `gog` flag/subcommand, bump `MIN_GOG_VERSION` and label the PR **`gogcli-bump`** so the requirement change surfaces in its own release-notes section (`.github/release.yml`). Current floor: **gog ≥ 0.48.2**. A bump must also move **the `tag:` in all twenty-three `packages/*/mint.yaml` `dependencies` blocks** — those pin the `gog` release a hosted install provisions, so leaving them behind hands the child a binary older than the floor its tools assume. `scripts/check-runner-gog-version.mjs` checks those against the floor and fails `npm test` on any pin below it, so a missed one is a red build.
 
 A third pin set lives outside this repo: the `dependencies` pin stored on each live mcp-host registration (an exact tag + asset + sha256). mcp-host re-pins it from the **new** version's `mint.yaml` whenever the package pin moves — the follow cron, update-all, or the portal's Upgrade button (chrischall/mcp-host#1140). So the `mint.yaml` bump above is what moves the six registrations below; nothing is run by hand. It fails closed: if the new `tag:` does not resolve (a typo, a release without the `gogcli_*_linux_amd64.tar.gz` asset), the registration stays on its old version and the cron retries nightly. Only that one log line says so, so check `mcp-host get <id>` after the follow when a bump matters.
 

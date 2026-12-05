@@ -1,0 +1,24 @@
+{
+  "name": "gogcli-mcp-backup",
+  "displayName": "gogcli (Backup)",
+  "version": "4.12.0",
+  "description": "Encrypted Google account backups for Claude via gogcli — auth + gog backup (init, push, status, verify, export)",
+  "author": {
+    "name": "Chris Hall",
+    "email": "chris.c.hall@gmail.com"
+  },
+  "homepage": "https://github.com/chrischall/gogcli-mcp/tree/main/packages/gogcli-mcp-backup",
+  "repository": "https://github.com/chrischall/gogcli-mcp",
+  "license": "MIT",
+  "keywords": [
+    "google",
+    "backup",
+    "encryption",
+    "gmail",
+    "drive",
+    "gogcli",
+    "gog"
+  ],
+  "skills": ".",
+  "mcpServers": "./.mcp.json"
+}
