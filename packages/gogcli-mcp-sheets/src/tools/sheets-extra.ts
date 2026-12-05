@@ -252,6 +252,40 @@ export function registerExtraSheetsTools(server: McpServer): void {
     return runOrDiagnose(['sheets', 'rename-tab', pos(spreadsheetId), pos(oldName), pos(newName)], { account });
   });
 
+  server.registerTool('gog_sheets_duplicate_tab', {
+    description: 'Duplicate a tab (with its contents and formatting) within the same spreadsheet under a new name.',
+    // gog's agent-safe profile classifies duplicate-tab as false.
+    annotations: { destructiveHint: true, openWorldHint: true },
+    inputSchema: z.object({
+      spreadsheetId: z.string().describe('Spreadsheet ID'),
+      sourceTab: z.string().describe('Source tab title or numeric sheet ID'),
+      newName: z.string().describe('Name for the duplicated tab'),
+      index: z.number().int().optional().describe('Zero-based insertion index (default: directly after the source tab)'),
+      account: accountParam,
+    }),
+  }, async ({ spreadsheetId, sourceTab, newName, index, account }) => {
+    const args: GogArg[] = ['sheets', 'duplicate-tab', pos(spreadsheetId), pos(sourceTab), pos(newName)];
+    if (index !== undefined) args.push(`--index=${index}`);
+    return runOrDiagnose(args, { account });
+  });
+
+  server.registerTool('gog_sheets_raw', {
+    description: 'Dump the raw Google Sheets API response (Spreadsheets.Get) as JSON — lossless spreadsheet metadata: every sheet\'s properties, merges, protected ranges, charts, named ranges. Cell data is included only with includeGridData (payloads can be large). Use gog_sheets_metadata or gog_sheets_list_tabs for a friendlier view.',
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    inputSchema: z.object({
+      spreadsheetId: z.string().describe('Spreadsheet ID'),
+      sheet: z.string().optional().describe('Return only this sheet (exact tab title); spreadsheet-level metadata is still included'),
+      includeGridData: z.boolean().optional().describe('Include cell-level grid data (off by default; can be very large and may expose formulas)'),
+      account: accountParam,
+    }),
+  }, async ({ spreadsheetId, sheet, includeGridData, account }) => {
+    const args: GogArg[] = ['sheets', 'raw', pos(spreadsheetId)];
+    if (sheet) args.push(`--sheet=${sheet}`);
+    if (includeGridData) args.push('--include-grid-data');
+    // Verbatim by contract: see the `lossless` note on runOrDiagnose.
+    return runOrDiagnose(args, { account, lossless: true });
+  });
+
   server.registerTool('gog_sheets_copy', {
     description: 'Copy a spreadsheet to a new spreadsheet with the given title.',
     annotations: { destructiveHint: true, openWorldHint: true },
@@ -582,6 +616,7 @@ export function registerExtraSheetsTools(server: McpServer): void {
       account: accountParam,
     }),
   }, async ({ spreadsheetId, range, account }) => {
+    // `get` is gog's default (`withargs`) subcommand of `sheets links`, so this IS `sheets links get`; it is not wrapped twice.
     return runOrDiagnose(['sheets', 'links', pos(spreadsheetId), pos(range)], { account });
   });
 

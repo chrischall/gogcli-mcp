@@ -4,7 +4,7 @@ import { describeToolAnnotations, LOCAL_AUTH_TOOLS } from '../../gogcli-mcp/test
 
 // The same registrar list src/index.ts hands to runMcp.
 describeToolAnnotations([authToolsFor('slides'), registerSlidesTools, registerExtraSlidesTools, registerUploadTools] as never, {
-  tools: 56,
-  destructive: 20,
+  tools: 57,
+  destructive: 21,
   local: [...LOCAL_AUTH_TOOLS, 'gog_upload_slots'],
 });

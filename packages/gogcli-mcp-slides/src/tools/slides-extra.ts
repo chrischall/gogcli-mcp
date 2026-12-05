@@ -392,6 +392,42 @@ export function registerExtraSlidesTools(server: McpServer): void {
     return runOrDiagnose(args, { account });
   });
 
+  server.registerTool('gog_slides_paragraph_style', {
+    description: 'Set paragraph alignment, text direction, indentation, line spacing or paragraph spacing on the text in one shape or table cell. Every paragraph intersecting range (a UTF-16 start:end span from gog_slides_locate; default: all text) is styled. For a table, pass row and col together.',
+    // gog's agent-safe profile classifies paragraph-style as false.
+    annotations: { destructiveHint: true, openWorldHint: true },
+    inputSchema: z.object({
+      presentationId: z.string().describe('Presentation ID'),
+      objectId: z.string().describe('Object ID of the shape or table'),
+      align: z.enum(['START', 'CENTER', 'END', 'JUSTIFIED']).optional().describe('Paragraph alignment'),
+      direction: z.enum(['LEFT_TO_RIGHT', 'RIGHT_TO_LEFT']).optional().describe('Text direction'),
+      indentStart: z.number().optional().describe('Paragraph start indentation in points'),
+      indentEnd: z.number().optional().describe('Paragraph end indentation in points'),
+      indentFirstLine: z.number().optional().describe('First-line indentation in points'),
+      lineSpacing: z.number().optional().describe('Line spacing percent (100 is normal)'),
+      spaceAbove: z.number().optional().describe('Space above each paragraph in points'),
+      spaceBelow: z.number().optional().describe('Space below each paragraph in points'),
+      range: z.string().optional().describe('UTF-16 text range as start:end (default: all text)'),
+      row: z.number().int().optional().describe('Zero-based table row (requires col)'),
+      col: z.number().int().optional().describe('Zero-based table column (requires row)'),
+      account: accountParam,
+    }),
+  }, async ({ presentationId, objectId, align, direction, indentStart, indentEnd, indentFirstLine, lineSpacing, spaceAbove, spaceBelow, range, row, col, account }) => {
+    const args: GogArg[] = ['slides', 'paragraph-style', pos(presentationId), pos(objectId)];
+    if (align) args.push(`--align=${align}`);
+    if (direction) args.push(`--direction=${direction}`);
+    if (indentStart !== undefined) args.push(`--indent-start=${indentStart}`);
+    if (indentEnd !== undefined) args.push(`--indent-end=${indentEnd}`);
+    if (indentFirstLine !== undefined) args.push(`--indent-first-line=${indentFirstLine}`);
+    if (lineSpacing !== undefined) args.push(`--line-spacing=${lineSpacing}`);
+    if (spaceAbove !== undefined) args.push(`--space-above=${spaceAbove}`);
+    if (spaceBelow !== undefined) args.push(`--space-below=${spaceBelow}`);
+    if (range) args.push(`--range=${range}`);
+    if (row !== undefined) args.push(`--row=${row}`);
+    if (col !== undefined) args.push(`--col=${col}`);
+    return runOrDiagnose(args, { account });
+  });
+
   server.registerTool('gog_slides_link', {
     description: 'Apply or clear a hyperlink on a UTF-16 text range in one page element. Provide url to set the link, or clear=true to remove it.',
     annotations: { destructiveHint: false, openWorldHint: true },

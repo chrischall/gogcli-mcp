@@ -412,6 +412,10 @@
       "description": "Insert a native Google Docs person smart chip for an email address."
     },
     {
+      "name": "gog_docs_insert_file_chip",
+      "description": "Insert a native Google Docs Drive file smart chip for a Drive file ID."
+    },
+    {
       "name": "gog_docs_insert_date_chip",
       "description": "Insert a native Google Docs date smart chip."
     },
