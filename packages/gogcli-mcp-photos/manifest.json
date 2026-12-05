@@ -114,6 +114,66 @@
     {
       "name": "gog_auth_run",
       "description": "Run any gog auth subcommand (escape hatch)"
+    },
+    {
+      "name": "gog_photos_run",
+      "description": "Run any gog photos subcommand (escape hatch)"
+    },
+    {
+      "name": "gog_photos_list",
+      "description": "List app-created media items in the Photos library"
+    },
+    {
+      "name": "gog_photos_search",
+      "description": "Search app-created media by album, date range, media type and archive state"
+    },
+    {
+      "name": "gog_photos_get",
+      "description": "Get one media item's metadata, including its baseUrl"
+    },
+    {
+      "name": "gog_photos_download",
+      "description": "Download a media item's bytes to a file on the gog server"
+    },
+    {
+      "name": "gog_photos_upload",
+      "description": "Upload photos or videos (server paths, upload-slot blobKeys, or inline content), optionally into an album"
+    },
+    {
+      "name": "gog_photos_albums_list",
+      "description": "List app-created albums"
+    },
+    {
+      "name": "gog_photos_albums_create",
+      "description": "Create an album"
+    },
+    {
+      "name": "gog_photos_picker_create",
+      "description": "Start a Photos Picker session; returns the pickerUri for the user to open"
+    },
+    {
+      "name": "gog_photos_picker_get",
+      "description": "Get a Picker session's state"
+    },
+    {
+      "name": "gog_photos_picker_wait",
+      "description": "Wait (up to 25 s) for the user to finish picking; call again if not done"
+    },
+    {
+      "name": "gog_photos_picker_list",
+      "description": "List the media items picked in a session"
+    },
+    {
+      "name": "gog_photos_picker_download",
+      "description": "Download one picked media item to a file on the gog server"
+    },
+    {
+      "name": "gog_photos_picker_delete",
+      "description": "End a Picker session"
+    },
+    {
+      "name": "gog_upload_slots",
+      "description": "Get signed upload URLs so a hosted (remote) server can receive files you hold; pass the returned blobKeys to the tool that takes the file"
     }
   ],
   "compatibility": {

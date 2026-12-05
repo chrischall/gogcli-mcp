@@ -48,9 +48,43 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 claude mcp add gogcli-photos -- gogcli-mcp-photos
 ```
 
-## Tools (8)
+## Tools (23)
 
-The auth tools. The re-auth tools (`gog_auth_add_url` → `gog_auth_add_complete`) default `services` to `photos,photospicker`.
+The re-auth tools (`gog_auth_add_url` → `gog_auth_add_complete`) default `services` to `photos,photospicker`.
+
+### Library (app-created media only)
+
+| Tool | Description |
+|------|-------------|
+| `gog_photos_list` | List media items, newest first |
+| `gog_photos_search` | Search media by album, date range (`from`/`to`, YYYY-MM-DD), media type, archive state and order |
+| `gog_photos_get` | Get one media item's metadata, including its short-lived `baseUrl` |
+| `gog_photos_download` | Download a media item's bytes to a file on the gog server (default: the first `GOG_FILE_ROOTS` directory) |
+| `gog_photos_upload` | Upload photos/videos — `localPaths`, `blobKeys` or `content` + `name` — optionally into an album, with a description (needs `photoslibrary.appendonly`) |
+| `gog_photos_albums_list` | List albums |
+| `gog_photos_albums_create` | Create an album (needs `photoslibrary.appendonly`) |
+
+### Picker (the user's whole library)
+
+| Tool | Description |
+|------|-------------|
+| `gog_photos_picker_create` | Start a Picker session; returns a `pickerUri` for the user to open in their own browser |
+| `gog_photos_picker_get` | Get a session's state (`mediaItemsSet` once the user is done) |
+| `gog_photos_picker_wait` | Wait up to 25 s (`timeoutSeconds`) for the user to finish; call again if not done |
+| `gog_photos_picker_list` | List the picked media items |
+| `gog_photos_picker_download` | Download one picked item to a file on the gog server |
+| `gog_photos_picker_delete` | End the session (the user's photos are untouched) |
+
+The flow: `gog_photos_picker_create` → give the user the `pickerUri` → `gog_photos_picker_wait` (repeat until done) → `gog_photos_picker_list` → `gog_photos_picker_download`.
+
+### Other
+
+| Tool | Description |
+|------|-------------|
+| `gog_photos_run` | Run any `gog photos` subcommand (escape hatch; refuses `picker --open` and `--out=-`) |
+| `gog_upload_slots` | Get signed upload URLs so a hosted (remote) server can receive files you hold |
+
+### Auth
 
 | Tool | Description |
 |------|-------------|
@@ -62,6 +96,14 @@ The auth tools. The re-auth tools (`gog_auth_add_url` → `gog_auth_add_complete
 | `gog_auth_status` | Show gogcli auth configuration |
 | `gog_auth_services` | List Google services and OAuth scopes supported by gogcli |
 | `gog_auth_run` | Run any gog auth subcommand (escape hatch) |
+
+## Files on a hosted deployment
+
+When this server is hosted (remote), it cannot read paths on your machine. Call
+`gog_upload_slots` with `files: [{filename}]`, PUT each file to its `uploadUrl`
+with the slot's `curl` command, then pass the returned `blobKeys` to `gog_photos_upload`
+(instead of `localPaths` or `content`). Files up to 25 MiB each; they are deleted from the
+upload store after the call succeeds and kept if it fails. On a local install, pass paths as before.
 
 ## License
 
