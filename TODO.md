@@ -2,22 +2,6 @@
 
 Remaining Google services exposed by `gog` that don't yet have dedicated MCP coverage. Each entry sketches scope, fit, and prerequisites for adding it.
 
-## High-value next candidates
-
-### Chat → new sub-package `gogcli-mcp-chat`
-
-Google Chat is the closest analog to gmail in shape (messages/threads/spaces) and is the highest-leverage missing service. Agents that already know how to summarize emails and reply could do the same in Chat with minimal additional skill development.
-
-- **`gog chat`** subcommands to verify with `gog chat --help`:
-  - `spaces` (list, get, create) — DMs, group chats, named spaces
-  - `messages` (list, get, send, update, delete) — text and card messages
-  - `members` (list, add, remove) — space membership
-  - `attachments` — read/download files attached to messages
-  - `search` — across accessible spaces
-- **Tool count estimate:** ~18–22 dedicated + `gog_chat_run` escape hatch.
-- **Notable**: card/rich messaging support may need a JSON-string param like `--card-json`.
-- **Pattern**: mirror `gogcli-mcp-gmail` — focused sub-package with dedicated tools per common operation.
-
 ## Lower priority
 
 ### Done: Tasks, Forms, Keep, Photos, YouTube, Search Console, Sites, Groups, Admin, AdSense, Analytics

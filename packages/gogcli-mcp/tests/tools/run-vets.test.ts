@@ -213,7 +213,6 @@ describe('vetClassroomRun', () => {
     ['profile', ['get']],
     ['topics', ['create', 'c1', '--name=Unit 1']],
     ['guardian', ['get', 'student1', 'g1']],
-    ['materials', ['delete', 'c1', 'm1', '--force']],
     ['invitations', ['accept', 'i1']],
     ['courses', ['create']],
   ])('allows %s %j', (sub, args) => {

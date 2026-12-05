@@ -135,6 +135,7 @@ export function vetClassroomRun(subcommand: string, args: readonly string[]): st
       return widenedAssignees('gog_classroom_coursework_assignees');
     case 'materials':
       if (create && createsVisibleWork(args)) return gatedElsewhere(what(create), via, 'publishes material to students', 'gog_classroom_materials_create');
+      if (remove) return gatedElsewhere(what(remove), via, 'deletes course material for good', 'gog_classroom_materials_delete');
       if (update && publishesToStudents(args)) return gatedElsewhere(what(update), via, 'publishes material to students', 'gog_classroom_materials_update');
       return undefined;
     case 'students':
