@@ -3,7 +3,7 @@
   "manifest_version": "0.3",
   "name": "gogcli-mcp-analytics",
   "display_name": "gogcli (Analytics)",
-  "version": "4.12.0",
+  "version": "4.13.0",
   "description": "Google Analytics for Claude via gogcli — auth + read-only GA4 account summaries and reports (Analytics Admin + Data APIs)",
   "author": {
     "name": "Chris Hall",

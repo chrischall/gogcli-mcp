@@ -7,7 +7,7 @@
   },
   "metadata": {
     "description": "Google AdSense for Claude via gogcli — auth + read-only AdSense accounts, ad units, channels, payments and reports",
-    "version": "4.12.0"
+    "version": "4.13.0"
   },
   "plugins": [
     {
@@ -15,7 +15,7 @@
       "displayName": "gogcli (AdSense)",
       "source": "./",
       "description": "Google AdSense for Claude via gogcli — auth + read-only AdSense accounts, ad units, channels, payments and reports",
-      "version": "4.12.0",
+      "version": "4.13.0",
       "author": {
         "name": "Chris Hall"
       },

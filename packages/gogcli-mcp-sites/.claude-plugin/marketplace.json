@@ -7,7 +7,7 @@
   },
   "metadata": {
     "description": "Google Sites for Claude via gogcli — auth + new Google Sites, listed and read as Drive files",
-    "version": "4.12.0"
+    "version": "4.13.0"
   },
   "plugins": [
     {
@@ -15,7 +15,7 @@
       "displayName": "gogcli (Sites)",
       "source": "./",
       "description": "Google Sites for Claude via gogcli — auth + new Google Sites, listed and read as Drive files",
-      "version": "4.12.0",
+      "version": "4.13.0",
       "author": {
         "name": "Chris Hall"
       },

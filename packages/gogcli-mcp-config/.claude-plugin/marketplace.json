@@ -7,7 +7,7 @@
   },
   "metadata": {
     "description": "gogcli configuration for Claude — auth + gog config (get, set, list, keys, path, per-account Gmail no-send guards)",
-    "version": "4.12.0"
+    "version": "4.13.0"
   },
   "plugins": [
     {
@@ -15,7 +15,7 @@
       "displayName": "gogcli (Config)",
       "source": "./",
       "description": "gogcli configuration for Claude — auth + gog config (get, set, list, keys, path, per-account Gmail no-send guards)",
-      "version": "4.12.0",
+      "version": "4.13.0",
       "author": {
         "name": "Chris Hall"
       },

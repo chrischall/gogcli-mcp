@@ -1,7 +1,7 @@
 {
   "name": "gogcli-mcp-photos",
   "displayName": "gogcli (Photos)",
-  "version": "4.12.0",
+  "version": "4.13.0",
   "description": "Google Photos for Claude via gogcli — auth + app-created media and albums, uploads, and the Photos Picker",
   "author": {
     "name": "Chris Hall",

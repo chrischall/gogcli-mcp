@@ -7,7 +7,7 @@
   },
   "metadata": {
     "description": "Google Search Console for Claude via gogcli — auth + sites, search analytics queries, sitemaps and URL inspection",
-    "version": "4.12.0"
+    "version": "4.13.0"
   },
   "plugins": [
     {
@@ -15,7 +15,7 @@
       "displayName": "gogcli (Search Console)",
       "source": "./",
       "description": "Google Search Console for Claude via gogcli — auth + sites, search analytics queries, sitemaps and URL inspection",
-      "version": "4.12.0",
+      "version": "4.13.0",
       "author": {
         "name": "Chris Hall"
       },

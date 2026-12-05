@@ -7,7 +7,7 @@
   },
   "metadata": {
     "description": "Google Workspace Admin for Claude via gogcli — auth + Workspace users, groups, group members and org units (Admin SDK Directory API)",
-    "version": "4.12.0"
+    "version": "4.13.0"
   },
   "plugins": [
     {
@@ -15,7 +15,7 @@
       "displayName": "gogcli (Admin)",
       "source": "./",
       "description": "Google Workspace Admin for Claude via gogcli — auth + Workspace users, groups, group members and org units (Admin SDK Directory API)",
-      "version": "4.12.0",
+      "version": "4.13.0",
       "author": {
         "name": "Chris Hall"
       },

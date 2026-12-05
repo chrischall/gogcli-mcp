@@ -1,6 +1,6 @@
 {
   "name": "gogcli-mcp-sites",
-  "version": "4.12.0",
+  "version": "4.13.0",
   "mcpName": "io.github.chrischall/gogcli-mcp-sites",
   "description": "Google Sites for Claude via gogcli — auth + new Google Sites, listed and read as Drive files",
   "author": "Claude Code (AI) <https://www.anthropic.com/claude>",

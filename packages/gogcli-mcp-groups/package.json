@@ -1,6 +1,6 @@
 {
   "name": "gogcli-mcp-groups",
-  "version": "4.12.0",
+  "version": "4.13.0",
   "mcpName": "io.github.chrischall/gogcli-mcp-groups",
   "description": "Google Groups for Claude via gogcli — auth + Google Groups and their members via the Cloud Identity API (Workspace only)",
   "author": "Claude Code (AI) <https://www.anthropic.com/claude>",

@@ -1,6 +1,6 @@
 {
   "name": "gogcli-mcp-youtube",
-  "version": "4.12.0",
+  "version": "4.13.0",
   "mcpName": "io.github.chrischall/gogcli-mcp-youtube",
   "description": "YouTube for Claude via gogcli — auth + videos, channels, playlists, comments, subscriptions and search (YouTube Data API v3)",
   "author": "Claude Code (AI) <https://www.anthropic.com/claude>",
