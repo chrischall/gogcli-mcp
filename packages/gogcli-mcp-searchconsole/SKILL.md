@@ -30,7 +30,7 @@ Google Search Console MCP server via [gogcli](https://github.com/openclaw/gogcli
 }
 ```
 
-## Tools (8)
+## Tools (17)
 
 | Tool | Description |
 |------|-------------|
@@ -42,3 +42,12 @@ Google Search Console MCP server via [gogcli](https://github.com/openclaw/gogcli
 | `gog_auth_status` | Show gogcli auth configuration |
 | `gog_auth_services` | List Google services and OAuth scopes supported by gogcli |
 | `gog_auth_run` | Run any gog auth subcommand (escape hatch) |
+| `gog_searchconsole_sites_list` | List the Search Console properties the account can access |
+| `gog_searchconsole_sites_get` | Get one Search Console property and your permission level |
+| `gog_searchconsole_query` | Query search analytics (clicks, impressions, CTR, position) by dimension |
+| `gog_searchconsole_inspect` | Inspect a URL's Google index status under a property |
+| `gog_searchconsole_sitemaps_list` | List the sitemaps submitted for a property |
+| `gog_searchconsole_sitemaps_get` | Get one submitted sitemap's status, errors and counts |
+| `gog_searchconsole_sitemaps_submit` | Submit (or resubmit) a sitemap for a property |
+| `gog_searchconsole_sitemaps_delete` | Remove a submitted sitemap from a property |
+| `gog_searchconsole_run` | Run any gog searchconsole subcommand (escape hatch) |
