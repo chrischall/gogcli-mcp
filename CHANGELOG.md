@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.13.1](https://github.com/chrischall/gogcli-mcp/compare/v4.13.0...v4.13.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **deps:** bump @chrischall/mcp-utils from 3.13.2 to 3.14.0 in the production-dependencies group ([#498](https://github.com/chrischall/gogcli-mcp/issues/498)) ([926d09c](https://github.com/chrischall/gogcli-mcp/commit/926d09c9c9df45079eb47db57f665a364881ad81))
+* **deps:** bump the production-dependencies group with 2 updates ([#496](https://github.com/chrischall/gogcli-mcp/issues/496)) ([e597ba1](https://github.com/chrischall/gogcli-mcp/commit/e597ba1139eec28851f9147e939f04d00e8ac606))
+
 ## [4.13.0](https://github.com/chrischall/gogcli-mcp/compare/v4.12.0...v4.13.0) (2026-12-05)
 
 
