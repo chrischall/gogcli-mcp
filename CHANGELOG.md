@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.14.1](https://github.com/chrischall/gogcli-mcp/compare/v4.14.0...v4.14.1) (2026-12-22)
+
+
+### Documentation
+
+* list the 19 packages now hosted on mcp-host ([#503](https://github.com/chrischall/gogcli-mcp/issues/503)) ([8a72047](https://github.com/chrischall/gogcli-mcp/commit/8a720474ddd86de53c18771e1351d6755777eb8a))
+
 ## [4.14.0](https://github.com/chrischall/gogcli-mcp/compare/v4.13.1...v4.14.0) (2026-12-22)
 
 
