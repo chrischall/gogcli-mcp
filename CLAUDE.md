@@ -295,7 +295,7 @@ This needed mcp-utils **0.23.0**: 0.22.0's `MEDIA_KEY` was anchored to a bare no
 
 `runner.ts` exports `MIN_GOG_VERSION` — the minimum gogcli (`gog`) binary version the wrapper's tools assume. It's the single source of truth (keep this section in sync). When a change starts relying on a newer `gog` flag/subcommand, bump `MIN_GOG_VERSION` and label the PR **`gogcli-bump`** so the requirement change surfaces in its own release-notes section (`.github/release.yml`). Current floor: **gog ≥ 0.50.0**. A bump must also move **the `tag:` in all twenty-three `packages/*/mint.yaml` `dependencies` blocks** — those pin the `gog` release a hosted install provisions, so leaving them behind hands the child a binary older than the floor its tools assume. `scripts/check-runner-gog-version.mjs` checks those against the floor and fails `npm test` on any pin below it, so a missed one is a red build.
 
-A third pin set lives outside this repo: the `dependencies` pin stored on each live mcp-host registration (an exact tag + asset + sha256). mcp-host re-pins it from the **new** version's `mint.yaml` whenever the package pin moves — the follow cron, update-all, or the portal's Upgrade button (chrischall/mcp-host#1140). So the `mint.yaml` bump above is what moves the nine registrations below; nothing is run by hand. It fails closed: if the new `tag:` does not resolve (a typo, a release without the `gogcli_*_linux_amd64.tar.gz` asset), the registration stays on its old version and the cron retries nightly. Only that one log line says so, so check `mcp-host get <id>` after the follow when a bump matters.
+A third pin set lives outside this repo: the `dependencies` pin stored on each live mcp-host registration (an exact tag + asset + sha256). mcp-host re-pins it from the **new** version's `mint.yaml` whenever the package pin moves — the follow cron, update-all, or the portal's Upgrade button (chrischall/mcp-host#1140). So the `mint.yaml` bump above is what moves the registrations below; nothing is run by hand. It fails closed: if the new `tag:` does not resolve (a typo, a release without the `gogcli_*_linux_amd64.tar.gz` asset), the registration stays on its old version and the cron retries nightly. Only that one log line says so, so check `mcp-host get <id>` after the follow when a bump matters.
 
 To move a pin without a release (or before mcp-host#1140 is deployed):
 
@@ -307,13 +307,17 @@ mcp-host set <id> --dep 'github:openclaw/gogcli@v<NEW>:gogcli_*_linux_amd64.tar.
 
 ### Hosted registrations (mcp-host)
 
-The eleven service packages added for gog 0.48.2 (tasks, forms, keep, photos, youtube, searchconsole,
-sites, groups, admin, adsense, analytics) and the two top-level-command packages (backup, config) are NOT
-registered on mcp-host; that is a separate owner decision.
+Nineteen sub-packages are registered on mcp-host as their own connectors —
+`gog-adsense`, `gog-analytics`, `gog-backup`, `gog-calendar`, `gog-classroom`,
+`gog-config`, `gog-contacts`, `gog-docs`, `gog-drive`, `gog-forms`, `gog-gmail`,
+`gog-maps`, `gog-photos`, `gog-searchconsole`, `gog-sheets`, `gog-sites`,
+`gog-slides`, `gog-tasks`, `gog-youtube`. `groups`, `keep` and `admin` are
+deliberately NOT registered: they need a Google Workspace account, and the hosted
+`GOG_ACCOUNT` is a consumer one. All of them share one `GOG_REFRESH_TOKEN`, so a
+service works only once that token carries its scopes and its API is enabled in the
+OAuth client's Google Cloud project; a registration that starts proves neither.
 
-Nine sub-packages are registered on mcp-host as their own connectors —
-`gog-calendar`, `gog-classroom`, `gog-contacts`, `gog-docs`, `gog-drive`,
-`gog-gmail`, `gog-maps`, `gog-sheets`, `gog-slides` — each `--npm`, `--follow` and `--data-dir`, with the
+Each is `--npm`, `--follow` and `--data-dir`, with the
 `openclaw/gogcli` dependency and the auth secrets. mcp-host installs `gog` onto
 the child's PATH, the child spawns it locally with `$HOME` on the persistent data
 dir, and `bootstrapGogAuth()` seeds gog's file keyring there from the secrets at
