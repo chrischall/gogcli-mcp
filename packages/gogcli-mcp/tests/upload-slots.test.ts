@@ -227,6 +227,17 @@ describe('confineUploadPath / confineUploadPaths', () => {
     writeFileSync(inside, 'x');
     expect(confineUploadPath(inside, 'file')).toBe(inside);
     confineUploadPaths([inside], 'attach');
+    const comma = join(root, 'Report, final.pdf');
+    writeFileSync(comma, 'x');
+    confineUploadPaths([comma], 'attach');
+  });
+
+  it('on a hosted deployment, refuses two files joined with a comma: gog >= 0.50 reads one path', () => {
+    process.env.MCP_DATA_DIR = '/data';
+    const [a, b] = [join(root, 'a.pdf'), join(root, 'b.pdf')];
+    writeFileSync(a, 'x');
+    writeFileSync(b, 'x');
+    expect(() => confineUploadPaths([`${a},${b}`], 'attach')).toThrow(/server is remote/);
   });
 });
 

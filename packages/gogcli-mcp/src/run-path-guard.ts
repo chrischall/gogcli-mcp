@@ -27,7 +27,7 @@
 // Kept out of runner.ts for the same reason as arg-guard.ts: tool tests
 // automock the runner, and this has to run for real in the tool handlers.
 
-import { confinePath } from './file-roots.js';
+import { commaSegments, confinePath } from './file-roots.js';
 
 /** Escape-hatch subcommands whose local path is positional, and the tool to use instead. */
 const POSITIONAL_PATH_SUBCOMMANDS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
@@ -95,10 +95,10 @@ function confineFlagValue(flag: string, value: string): void {
   // `-` is stdin/stdout, which never names a file on the host.
   if (value === '-') return;
   confinePath(value, flag);
-  // kong splits a repeatable ([]string) flag on commas, so `--attach=a,b` is
-  // two paths: each must be inside the roots too.
-  for (const part of value.split(',')) {
-    if (part !== '' && part !== '-') confinePath(part, flag);
+  // gog < 0.50 split a repeatable flag on commas, so `--attach=a,b` could be
+  // two paths: unless the whole value is a file, each must be inside the roots.
+  for (const part of commaSegments(value)) {
+    if (part !== '-') confinePath(part, flag);
   }
 }
 

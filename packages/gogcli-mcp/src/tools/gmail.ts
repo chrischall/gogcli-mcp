@@ -498,6 +498,9 @@ export async function readDecodedMessage(
   return rawTextResult(normalizeTimestamps(JSON.stringify({ ...extra, ...decodedMessageView(message, format) })));
 }
 
+/** How gog marks a `gmail search --newest` cursor, which only --newest accepts. */
+const NEWEST_CURSOR_PREFIX = 'gog-newest-v1:';
+
 export function registerGmailTools(server: McpServer): void {
   server.registerTool('gog_gmail_search', {
     description: 'Search Gmail threads using Gmail query syntax (e.g. "from:alice subject:invoice is:unread"). The query is passed verbatim to Gmail; a bare name token (from:alison) matches per Gmail\'s own heuristics, a full address (from:alison@example.com) is exact. To match a contact across several addresses, OR them: from:(a@x.com OR b@y.com). '
@@ -512,19 +515,25 @@ export function registerGmailTools(server: McpServer): void {
       page: pageAliasParam,
       maxPages: z.number().int().positive().max(20).optional().describe('Walk up to this many pages in ONE call and merge the results, instead of returning a single page. Use it for existence questions (\"is there any mail matching X?\"), which a single page cannot answer. Stops early at the last page; if pages remain when the cap is hit the response is still marked truncated. Prefer this over all=true, which is unbounded.'),
       all: z.boolean().optional().describe('Fetch every page instead of one. Removes truncation entirely, at the cost of one API round-trip per page — the reliable way to answer "does any message match?" for a query with few expected hits.'),
+      newest: z.boolean().optional().describe('Order threads by their newest MATCHING message across all pages, and report that message\'s date instead of the thread\'s latest. Without it Gmail picks which threads land on each page by its own thread order, so use this for "the most recent mail matching X" when an old thread with an unrelated new reply (or the reverse) would mislead. The cursor it returns is long; prefer maxPages over paging by hand. At most 10,000 threads.'),
       fromContact: z.string().optional().describe('Resolve a Google Contact (name or email) to its addresses and AND a from:(addr OR addr) clause onto the query — saves looking the contact up first when you only know who, not which address.'),
       account: accountParam,
     }),
-  }, async ({ query, max, pageToken, page, maxPages, all, fromContact, account }) => {
+  }, async ({ query, max, pageToken, page, maxPages, all, newest, fromContact, account }) => {
+    const token = resolvePageToken({ pageToken, page });
+    const byNewest = newest || token?.startsWith(NEWEST_CURSOR_PREFIX);
     const args: GogArg[] = ['gmail', 'search', pos(query)];
     if (max !== undefined) args.push(`--max=${max}`);
     if (all) args.push('--all');
+    if (byNewest) args.push('--newest');
     if (fromContact) args.push(`--from-contact=${fromContact}`);
     // The cursor is applied per page rather than baked into args, so the
-    // multi-page walk can advance it.
+    // multi-page walk can advance it. A --newest cursor carries every thread id
+    // already returned (up to 512 KiB), which can outgrow argv.
+    const pageArg = (tok: string): GogArg =>
+      byNewest ? payloadArg('page', 'page-file', tok) : `--page=${tok}`;
     const runPage = (tok: string | undefined) =>
-      runOrDiagnose(tok ? [...args, `--page=${tok}`] : args, { account });
-    const token = resolvePageToken({ pageToken, page });
+      runOrDiagnose(tok ? [...args, pageArg(tok)] : args, { account });
     const result = maxPages !== undefined
       ? await fetchGmailPages(runPage, 'threads', maxPages, token)
       : await runPage(token);

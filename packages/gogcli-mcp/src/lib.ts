@@ -111,6 +111,7 @@ export { annotateTruncatedList, stripConsumedPageToken } from './pagination.js';
 // Search-result finalization (newest-first ordering + loud truncation metadata).
 // Sub-package search tools must route their output through this or they lose both
 // guarantees the base gog_gmail_search makes.
+export { oneOrMany } from './tools/contacts.js';
 export { finalizeGmailSearch, fetchGmailPages } from './gmail-results.js';
 export type { FinalizeOptions, GmailListMethod } from './gmail-results.js';
 export { bootstrapGogAuth, AUTH_BOOTSTRAP_MARKER } from './bootstrap-auth.js';

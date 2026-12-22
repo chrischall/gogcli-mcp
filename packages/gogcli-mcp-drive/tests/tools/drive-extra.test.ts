@@ -850,3 +850,16 @@ describe('server paths are confined to GOG_FILE_ROOTS', () => {
     expect(tool.annotations?.destructiveHint).toBe(true);
   });
 });
+
+describe('gog_drive_download maxBytes (gog >= 0.49)', () => {
+  it('passes --max-bytes', async () => {
+    await harness.callTool('gog_drive_download', { fileId: 'f1', maxBytes: 1000 });
+    expect(lib.runOrDiagnose).toHaveBeenCalledWith(['drive', 'download', pos('f1'), '--max-bytes=1000'], { account: undefined });
+  });
+
+  it('refuses maxBytes with overwrite, which gog cannot combine', async () => {
+    const result = await harness.callTool('gog_drive_download', { fileId: 'f1', maxBytes: 1000, overwrite: true });
+    expect(result.isError).toBe(true);
+    expect(lib.runOrDiagnose).not.toHaveBeenCalled();
+  });
+});

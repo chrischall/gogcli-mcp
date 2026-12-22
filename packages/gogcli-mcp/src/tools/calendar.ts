@@ -293,11 +293,12 @@ export function registerCalendarTools(server: McpServer): void {
       allDay: z.boolean().optional().describe('All-day event (use date-only in from/to)'),
       timezone: z.string().optional().describe('IANA timezone metadata applied to from/to (e.g. America/New_York). Sets both start and end timezone unless start/end timezone are overridden.'),
       withZoom: z.boolean().optional().describe('Create a Zoom video conference for this event (requires Zoom S2S OAuth setup)'),
+      label: z.string().optional().describe('Event label (its color category in Google Calendar), by name or ID. Labels are defined per calendar, and Google\'s default ones have no name, so those need the ID (gog_calendar_labels in the calendar package lists them).'),
       ...reminderParams,
       account: accountParam,
       confirmToken: confirmTokenParam,
     }),
-  }, async ({ calendarId, summary, from, to, description, location, attendees, allDay, timezone, withZoom, reminders, noReminders, account, confirmToken }, ctx) => {
+  }, async ({ calendarId, summary, from, to, description, location, attendees, allDay, timezone, withZoom, label, reminders, noReminders, account, confirmToken }, ctx) => {
     const args: GogArg[] = ['calendar', 'create', pos(calendarId), `--summary=${summary}`, `--from=${from}`, `--to=${to}`];
     if (description) args.push(`--description=${description}`);
     if (location) args.push(`--location=${location}`);
@@ -305,6 +306,7 @@ export function registerCalendarTools(server: McpServer): void {
     if (allDay) args.push('--all-day');
     if (timezone) args.push(`--timezone=${timezone}`);
     if (withZoom) args.push('--with-zoom');
+    if (label) args.push(`--label=${label}`);
     pushReminderFlags(args, { reminders, noReminders });
     const guests = parseAttendees(attendees);
     if (guests.length > 0) {
@@ -316,7 +318,7 @@ export function registerCalendarTools(server: McpServer): void {
         details: event,
         unsupportedNote: 'Create it without attendees instead; the user can add the guests in Google Calendar.',
         fallback: {
-          args: { calendarId, summary, from, to, description, location, attendees, allDay, timezone, withZoom, reminders, noReminders, account },
+          args: { calendarId, summary, from, to, description, location, attendees, allDay, timezone, withZoom, label, reminders, noReminders, account },
           tool: 'gog_calendar_create',
           account,
           confirmToken,
@@ -332,7 +334,7 @@ export function registerCalendarTools(server: McpServer): void {
     description: 'Update an existing calendar event. Zoom: withZoom adds a Zoom meeting, regenerateZoom replaces the existing one, removeZoom strips it. removeMeet clears the event\'s Google Meet conference data (e.g. before attaching another provider). Conference flags are independent — use one per call. '
       + 'A change guests can see (time, title, place, description, attendees, attachments, conferencing) on an event '
       + 'that has guests — or gains them — reads the event and asks the MCP host to show the user a confirmation prompt '
-      + 'with the event as it stands and the change; no invitation email is sent. Reminder-only changes and guest-free '
+      + 'with the event as it stands and the change; no invitation email is sent. Reminder- or label-only changes and guest-free '
       + 'events are updated without asking.' + CONFIRM_FALLBACK_DESCRIPTION,
     annotations: { destructiveHint: false, openWorldHint: true },
     inputSchema: z.object({
@@ -350,11 +352,12 @@ export function registerCalendarTools(server: McpServer): void {
       regenerateZoom: z.boolean().optional().describe('Replace the event\'s existing Zoom video conference'),
       removeZoom: z.boolean().optional().describe('Remove the event\'s Zoom video conference'),
       removeMeet: z.boolean().optional().describe('Remove the event\'s Google Meet video conference (clears conference data only)'),
+      label: z.string().optional().describe('Event label (its color category in Google Calendar), by name or ID; an empty string clears it. Google\'s default labels have no name, so those need the ID (gog_calendar_labels in the calendar package lists them).'),
       ...reminderParams,
       account: accountParam,
       confirmToken: confirmTokenParam,
     }),
-  }, async ({ calendarId, eventId, summary, from, to, description, location, attendees, addAttendees, attachments, withZoom, regenerateZoom, removeZoom, removeMeet, reminders, noReminders, account, confirmToken }, ctx) => {
+  }, async ({ calendarId, eventId, summary, from, to, description, location, attendees, addAttendees, attachments, withZoom, regenerateZoom, removeZoom, removeMeet, label, reminders, noReminders, account, confirmToken }, ctx) => {
     const args: GogArg[] = ['calendar', 'update', pos(calendarId), pos(eventId)];
     if (summary !== undefined) args.push(`--summary=${summary}`);
     if (from !== undefined) args.push(`--from=${from}`);
@@ -368,8 +371,10 @@ export function registerCalendarTools(server: McpServer): void {
     if (regenerateZoom) args.push('--regenerate-zoom');
     if (removeZoom) args.push('--remove-zoom');
     if (removeMeet) args.push('--remove-meet');
+    if (label !== undefined) args.push(`--label=${label}`);
     pushReminderFlags(args, { reminders, noReminders });
-    // Every field guests can see; reminders are per-user and are not on it.
+    // Every field guests can see. Reminders are per-user and a label belongs to
+    // this calendar, so neither is on it.
     const changes = Object.fromEntries(Object.entries({
       summary, from, to, description, location, attendees, addAttendees, attachments,
       withZoom, regenerateZoom, removeZoom, removeMeet,
@@ -388,7 +393,7 @@ export function registerCalendarTools(server: McpServer): void {
           details: view,
           unsupportedNote: 'Ask the user to make this change in Google Calendar.',
           fallback: {
-            args: { calendarId, eventId, summary, from, to, description, location, attendees, addAttendees, attachments, withZoom, regenerateZoom, removeZoom, removeMeet, reminders, noReminders, account },
+            args: { calendarId, eventId, summary, from, to, description, location, attendees, addAttendees, attachments, withZoom, regenerateZoom, removeZoom, removeMeet, label, reminders, noReminders, account },
             tool: 'gog_calendar_update',
             account,
             confirmToken,

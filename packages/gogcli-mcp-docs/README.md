@@ -58,6 +58,8 @@ Plus 8 auth tools, 7 base Docs tools (info, cat, create, write, find-replace, st
 | `gog_docs_format` | Apply character / paragraph formatting (bold, color, alignment, …) |
 | `gog_docs_insert` | Insert text at a specific position |
 | `gog_docs_insert_file_chip` | Insert a native Drive file smart chip for a Drive file ID |
+| `gog_docs_list_dropdowns` | List the doc's dropdown definitions and their options |
+| `gog_docs_insert_dropdown` | Insert a dropdown chip from an existing dropdown definition |
 | `gog_docs_list_tabs` | List all document tabs |
 | `gog_docs_read` | Read doc as plain text or raw JSON |
 | `gog_docs_sed` | Stream-edit with sed-like regex expressions |

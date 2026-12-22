@@ -235,9 +235,8 @@ export function confineUploadPaths(
     } catch {
       throw hostedPathRefusal(path, param, opts.alternative);
     }
-    // gog reads a comma-split list flag as several files; each must exist.
-    const files = commaSeparated ? path.split(',').filter((p) => p !== '') : [path];
-    if (!files.every((f) => existsSync(f))) throw hostedPathRefusal(path, param, opts.alternative);
+    // gog reads each element as one path, commas and all; it must exist.
+    if (!existsSync(path)) throw hostedPathRefusal(path, param, opts.alternative);
   }
 }
 

@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { accountParam, runOrDiagnose, pageTokenParam, pageAliasParam, resolvePageToken, paginationParams, pushPaginationFlags, pos, confinePath, confirmTokenParam, requireDispatchConfirmation } from '../../../gogcli-mcp/src/lib.js';
+import { accountParam, runOrDiagnose, pageTokenParam, pageAliasParam, resolvePageToken, paginationParams, pushPaginationFlags, pos, oneOrMany, confinePath, confirmTokenParam, requireDispatchConfirmation } from '../../../gogcli-mcp/src/lib.js';
 import type { GogArg } from '../../../gogcli-mcp/src/lib.js';
 
 // People is the richer API behind Google Contacts: Workspace directory
@@ -69,8 +69,8 @@ export function registerExtraContactsTools(server: McpServer): void {
       resourceName: z.string().describe('Contact resource name (people/...)'),
       given: z.string().optional().describe('Given (first) name'),
       family: z.string().optional().describe('Family (last) name'),
-      email: z.string().optional().describe('Email address (empty string clears)'),
-      phone: z.string().optional().describe('Phone number (empty string clears)'),
+      email: oneOrMany.optional().describe('Email address, or a list of them. REPLACES every address on the contact, so include the ones to keep; an empty string or list clears them all'),
+      phone: oneOrMany.optional().describe('Phone number, or a list of them. REPLACES every number on the contact, so include the ones to keep; an empty string or list clears them all'),
       org: z.string().optional().describe('Organization/company name (empty string clears)'),
       title: z.string().optional().describe('Job title (empty string clears)'),
       url: z.string().optional().describe('URL(s), comma-separated (empty string clears all)'),
@@ -84,8 +84,9 @@ export function registerExtraContactsTools(server: McpServer): void {
     const args: GogArg[] = ['contacts', 'update', pos(resourceName)];
     if (given !== undefined) args.push(`--given=${given}`);
     if (family !== undefined) args.push(`--family=${family}`);
-    if (email !== undefined) args.push(`--email=${email}`);
-    if (phone !== undefined) args.push(`--phone=${phone}`);
+    // One empty value is gog's spelling of "clear", so an empty list sends that.
+    if (email !== undefined) for (const e of email.length ? [email].flat() : ['']) args.push(`--email=${e}`);
+    if (phone !== undefined) for (const p of phone.length ? [phone].flat() : ['']) args.push(`--phone=${p}`);
     if (org !== undefined) args.push(`--org=${org}`);
     if (title !== undefined) args.push(`--title=${title}`);
     if (url !== undefined) args.push(`--url=${url}`);

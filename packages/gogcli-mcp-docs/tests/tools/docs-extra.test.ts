@@ -2322,3 +2322,37 @@ describe('server paths are confined to GOG_FILE_ROOTS', () => {
     expect(tool.annotations?.destructiveHint).toBe(true);
   });
 });
+
+describe('dropdown chips (gog >= 0.49)', () => {
+  it('gog_docs_list_dropdowns lists definitions, optionally for one tab', async () => {
+    vi.mocked(lib.runOrDiagnose).mockResolvedValue(rawTextResult('{}'));
+    const harness = await setupHandlers();
+    await harness.callTool('gog_docs_list_dropdowns', { docId: 'd1' });
+    expect(lib.runOrDiagnose).toHaveBeenLastCalledWith(['docs', 'list-dropdowns', pos('d1')], { account: undefined });
+    await harness.callTool('gog_docs_list_dropdowns', { docId: 'd1', tab: 'T' });
+    expect(lib.runOrDiagnose).toHaveBeenLastCalledWith(['docs', 'list-dropdowns', pos('d1'), '--tab=T'], { account: undefined });
+  });
+
+  it('gog_docs_insert_dropdown needs only a definition', async () => {
+    vi.mocked(lib.runOrDiagnose).mockResolvedValue(rawTextResult('{}'));
+    const harness = await setupHandlers();
+    await harness.callTool('gog_docs_insert_dropdown', { docId: 'd1', definition: 'Status' });
+    expect(lib.runOrDiagnose).toHaveBeenCalledWith(
+      ['docs', 'insert-dropdown', pos('d1'), '--definition=Status'], { account: undefined },
+    );
+  });
+
+  it('gog_docs_insert_dropdown passes every placement flag', async () => {
+    vi.mocked(lib.runOrDiagnose).mockResolvedValue(rawTextResult('{}'));
+    const harness = await setupHandlers();
+    await harness.callTool('gog_docs_insert_dropdown', {
+      docId: 'd1', definition: 'kix.1', option: 'Done', index: 5, at: '{{s}}', occurrence: 2, matchCase: true,
+      atEnd: true, tab: 'T', batch: 'b1',
+    });
+    expect(lib.runOrDiagnose).toHaveBeenCalledWith(
+      ['docs', 'insert-dropdown', pos('d1'), '--definition=kix.1', '--option=Done', '--index=5', '--at={{s}}',
+        '--occurrence=2', '--match-case', '--at-end', '--tab=T', '--batch=b1'],
+      { account: undefined },
+    );
+  });
+});

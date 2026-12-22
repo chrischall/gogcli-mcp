@@ -381,3 +381,12 @@ describe('gog_chat_messages_send — server paths', () => {
     expect(runner.run).not.toHaveBeenCalled();
   });
 });
+
+describe('gog_chat_spaces_list sort (gog >= 0.50)', () => {
+  it('sort=recent fetches every page, which gog requires for the sort', async () => {
+    vi.mocked(runner.run).mockResolvedValue('{"spaces":[]}');
+    const harness = await setupHandlers();
+    await harness.callTool('gog_chat_spaces_list', { sort: 'recent' });
+    expect(runner.run).toHaveBeenCalledWith(['chat', 'spaces', 'list', '--all', '--sort=recent'], { account: undefined });
+  });
+});

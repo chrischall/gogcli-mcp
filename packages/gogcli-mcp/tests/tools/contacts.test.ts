@@ -110,3 +110,17 @@ describe('gog_contacts_run', () => {
     expect(result.content[0].text).toBe('Error: Run failed');
   });
 });
+
+describe('gog_contacts_create with several values (gog >= 0.50)', () => {
+  it('repeats --email and --phone for lists', async () => {
+    vi.mocked(runner.run).mockResolvedValue('{}');
+    const harness = await setupHandlers();
+    await harness.callTool('gog_contacts_create', {
+      givenName: 'Alice', email: ['a@example.com', 'b@example.com'], phone: ['555-1', '555-2'],
+    });
+    expect(runner.run).toHaveBeenCalledWith(
+      ['contacts', 'create', '--given=Alice', '--email=a@example.com', '--email=b@example.com', '--phone=555-1', '--phone=555-2'],
+      { account: undefined },
+    );
+  });
+});

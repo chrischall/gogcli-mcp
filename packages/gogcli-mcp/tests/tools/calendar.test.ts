@@ -607,3 +607,29 @@ describe('gog_calendar_update reminders', () => {
     );
   });
 });
+
+describe('event labels (gog >= 0.49)', () => {
+  it('gog_calendar_create passes --label', async () => {
+    vi.mocked(runner.run).mockResolvedValue('{}');
+    const harness = await setupHandlers();
+    await harness.callTool('gog_calendar_create', {
+      calendarId: 'primary', summary: 'S', from: '2026-04-14T09:00:00Z', to: '2026-04-14T09:30:00Z', label: 'Focus',
+    });
+    expect(runner.run).toHaveBeenCalledWith(
+      ['calendar', 'create', pos('primary'), '--summary=S', '--from=2026-04-14T09:00:00Z', '--to=2026-04-14T09:30:00Z', '--label=Focus'],
+      { account: undefined },
+    );
+  });
+
+  it('gog_calendar_update sets and clears a label without reading the event or asking', async () => {
+    vi.mocked(runner.run).mockResolvedValue('{}');
+    const harness = await setupHandlers();
+    for (const label of ['Focus', '']) {
+      vi.mocked(runner.run).mockClear();
+      await harness.callTool('gog_calendar_update', { calendarId: 'primary', eventId: 'e1', label });
+      expect(vi.mocked(runner.run).mock.calls).toEqual([
+        [['calendar', 'update', pos('primary'), pos('e1'), `--label=${label}`], { account: undefined }],
+      ]);
+    }
+  });
+});

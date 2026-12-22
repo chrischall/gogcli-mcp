@@ -14,6 +14,14 @@ import type { GogArg } from '../runner.js';
  */
 export const AUTH_RUN_SUBCOMMANDS: readonly string[] = ['list', 'status', 'services', 'alias'];
 
+const GMAIL_SCOPE_MODES = ['full', 'modify', 'read-send', 'readonly', 'send'] as const;
+
+/** The scope-narrowing flags all three authorization tools share. */
+function pushScopeFlags(args: GogArg[], p: { gmailScope?: string; onlyRequestedScopes?: boolean }): void {
+  if (p.gmailScope) args.push(`--gmail-scope=${p.gmailScope}`);
+  if (p.onlyRequestedScopes) args.push('--no-include-granted-scopes');
+}
+
 // Register the auth tools with a specific least-privilege default `services`.
 // Kept internal so the exported `registerAuthTools` stays a bare
 // `(server) => void` ToolRegistrar; `authToolsFor` binds a narrower default.
@@ -37,6 +45,17 @@ function registerAuthToolsWith(server: McpServer, defaultServices: string): void
     'before gog_sheets_datasource_* can read BigQuery-backed Connected Sheets. Leave unset otherwise: an ' +
     'extra scope whose API is not enabled on the OAuth client project makes Google reject the WHOLE ' +
     'authorization with invalid_scope.';
+  const gmailScopeParam = z.enum(GMAIL_SCOPE_MODES).optional().describe(
+    'How much Gmail access to request (gog default: full). modify: read, compose, send, label and trash mail, but no ' +
+    'settings access — filters, forwarding, delegates, vacation and send-as tools will not work. read-send: read and ' +
+    'send only. readonly / send: just that. Anything but full also requests only the listed scopes. Only matters when ' +
+    '`services` includes gmail.',
+  );
+  const onlyRequestedScopesParam = z.boolean().optional().describe(
+    'Request only these scopes instead of merging the account\'s earlier grants. Try it when Google\'s consent page ' +
+    'hangs or errors. The new token then covers ONLY what this call requests, so list every service still needed.',
+  );
+  const sameAsStep1 = ' Pass the SAME value to gog_auth_add_url and gog_auth_add_complete.';
   server.registerTool('gog_auth_list', {
     description:
       'List the Google accounts stored in gogcli, with their scopes. This reads local ' +
@@ -116,17 +135,21 @@ function registerAuthToolsWith(server: McpServer, defaultServices: string): void
       email: z.string().describe('Google account email to authorize'),
       services: z.string().optional().default(defaultServices).describe(servicesDescribe),
       extraScopes: z.string().optional().describe(extraScopesDescribe),
+      gmailScope: gmailScopeParam,
+      onlyRequestedScopes: onlyRequestedScopesParam,
     }),
-  }, async ({ email, services = defaultServices, extraScopes }) => {
+  }, async ({ email, services = defaultServices, extraScopes, gmailScope, onlyRequestedScopes }) => {
     try {
       const args: GogArg[] = ['auth', 'add', pos(email), '--services', services];
-      // --force-consent rides along with extraScopes and only with them. Google
+      // --force-consent rides along with any change to the scopes and only then. Google
       // re-prompts for a NEW scope only when consent is forced; without it the
       // account can come back still missing the scope, with a success message —
       // the exact shape of failure the caller cannot see. The other two tools
       // force consent unconditionally; this one does not, so it must be added
       // here rather than assumed.
-      if (extraScopes) args.push(`--extra-scopes=${extraScopes}`, '--force-consent');
+      if (extraScopes) args.push(`--extra-scopes=${extraScopes}`);
+      pushScopeFlags(args, { gmailScope, onlyRequestedScopes });
+      if (extraScopes || gmailScope || onlyRequestedScopes) args.push('--force-consent');
       return rawTextResult(await run(args, {
         interactive: true,
         timeout: 300_000,
@@ -150,8 +173,10 @@ function registerAuthToolsWith(server: McpServer, defaultServices: string): void
       email: z.string().describe('Google account email to authorize'),
       services: z.string().optional().default(defaultServices).describe(servicesDescribe),
       extraScopes: z.string().optional().describe(`${extraScopesDescribe} Pass the SAME value to gog_auth_add_complete.`),
+      gmailScope: gmailScopeParam.describe(gmailScopeParam.description + sameAsStep1),
+      onlyRequestedScopes: onlyRequestedScopesParam.describe(onlyRequestedScopesParam.description + sameAsStep1),
     }),
-  }, async ({ email, services = defaultServices, extraScopes }) => {
+  }, async ({ email, services = defaultServices, extraScopes, gmailScope, onlyRequestedScopes }) => {
     try {
       // --force-consent guarantees a refresh token even if a prior grant exists
       // (the whole point when recovering from a dead one). redactMode 'tokens'
@@ -159,6 +184,7 @@ function registerAuthToolsWith(server: McpServer, defaultServices: string): void
       // them) while still stripping any real token — a step-1 URL carries none.
       const args: GogArg[] = ['auth', 'add', pos(email), '--remote', '--step', '1', '--services', services, '--force-consent'];
       if (extraScopes) args.push(`--extra-scopes=${extraScopes}`);
+      pushScopeFlags(args, { gmailScope, onlyRequestedScopes });
       return rawTextResult(await run(args, { redactMode: 'tokens' }));
     } catch (err) {
       return errorResult(errorText(err));
@@ -185,12 +211,15 @@ function registerAuthToolsWith(server: McpServer, defaultServices: string): void
         'Extra OAuth scope URIs — MUST match the value passed to gog_auth_add_url, for the same reason `services` must: ' +
         'the two steps have to describe the same grant.',
       ),
+      gmailScope: gmailScopeParam.describe('Gmail access mode — MUST match the value passed to gog_auth_add_url.'),
+      onlyRequestedScopes: onlyRequestedScopesParam.describe('MUST match the value passed to gog_auth_add_url.'),
     }),
-  }, async ({ email, redirectUrl, services = defaultServices, extraScopes }) => {
+  }, async ({ email, redirectUrl, services = defaultServices, extraScopes, gmailScope, onlyRequestedScopes }) => {
     try {
       const args: GogArg[] = ['auth', 'add', pos(email), '--remote', '--step', '2', '--auth-url', redirectUrl,
         '--services', services, '--force-consent'];
       if (extraScopes) args.push(`--extra-scopes=${extraScopes}`);
+      pushScopeFlags(args, { gmailScope, onlyRequestedScopes });
       return rawTextResult(await run(args));
     } catch (err) {
       return errorResult(errorText(err));

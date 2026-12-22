@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { confinePath, confinePaths, confineAtFile, defaultFileRoot, fileRoots, FILE_ROOTS_ENV } from '../src/file-roots.js';
@@ -90,14 +91,21 @@ describe('confinePaths', () => {
     expect(() => confinePaths([join(scratch, 'a'), '/etc/hosts'], 'attach')).toThrow(/\/etc\/hosts/);
   });
 
-  // gog's `--attach` on send / drafts create|update / chat send is a kong
-  // []string that splits on ',', so one element can name several files: each
-  // segment must be inside the roots, not just the joined string (#1190).
-  it('confines every comma-separated segment, since gog splits list flags on commas', () => {
+  // gog < 0.50 split `--attach` on ',' and nothing checks the binary's version
+  // at runtime, so a comma element that is not itself a file must still have
+  // every segment inside the roots (#1190).
+  it('confines every comma-separated segment when the whole path is not an existing file', () => {
     expect(() => confinePaths([`${join(scratch, 'decoy.txt')},/etc/hosts`], 'attach')).toThrow(/\/etc\/hosts/);
     expect(() => confinePaths([`${join(scratch, 'sub', 'x')},../../../../etc/hosts`], 'attach')).toThrow(/outside/);
     expect(() => confinePaths([`${join(scratch, 'a')},${join(scratch, 'b')}`], 'attach')).not.toThrow();
     expect(() => confinePaths([`${join(scratch, 'a')},`], 'attach')).not.toThrow();
+  });
+
+  it('accepts an existing file whose name contains a comma (gog >= 0.50 keeps it whole)', () => {
+    const path = join(scratch, 'Report, final.pdf');
+    expect(() => confinePaths([path], 'attach')).toThrow(/outside/);
+    writeFileSync(path, 'x');
+    expect(() => confinePaths([path], 'attach')).not.toThrow();
   });
 
   it('confines the whole element only when the flag does not split (gog reply: sep:"none")', () => {

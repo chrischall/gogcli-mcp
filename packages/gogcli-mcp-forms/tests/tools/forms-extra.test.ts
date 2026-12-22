@@ -90,17 +90,17 @@ describe('gog_forms_questions_add', () => {
     });
     expect(lib.runOrDiagnose).toHaveBeenCalledWith([
       'forms', 'questions', 'add', pos('f1'), '--title=Pick', '--type=checkbox', '--description=Any', '--required',
-      '--option=A', '--option=B\\,C', '--index=0', '--points=2', '--correct=A', '--correct=B\\,C',
+      '--option=A', '--option=B,C', '--index=0', '--points=2', '--correct=A', '--correct=B,C',
     ], NONE);
   });
 
-  it('escapes every comma in an option or correct answer, so gog does not split it into several', async () => {
+  it('passes commas through verbatim: gog >= 0.50 keeps each value whole, and an escape would show up in the form', async () => {
     await harness.callTool('gog_forms_questions_add', {
       formId: 'f1', title: 'Agree?', type: 'radio', options: ['Yes, I agree', 'No'], points: 1, correct: ['Yes, I agree, fully'],
     });
     expect(lib.runOrDiagnose).toHaveBeenCalledWith([
       'forms', 'questions', 'add', pos('f1'), '--title=Agree?', '--type=radio',
-      '--option=Yes\\, I agree', '--option=No', '--points=1', '--correct=Yes\\, I agree\\, fully',
+      '--option=Yes, I agree', '--option=No', '--points=1', '--correct=Yes, I agree, fully',
     ], NONE);
   });
 

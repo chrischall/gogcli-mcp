@@ -366,3 +366,15 @@ describe('gog_contacts_export — stdout', () => {
     expect(lib.runOrDiagnose).toHaveBeenCalled();
   });
 });
+
+describe('gog_contacts_update with several values (gog >= 0.50)', () => {
+  it('repeats --email and --phone, and an empty list clears', async () => {
+    await harness.callTool('gog_contacts_update', {
+      resourceName: 'people/c1', email: ['a@example.com', 'b@example.com'], phone: [],
+    });
+    expect(lib.runOrDiagnose).toHaveBeenCalledWith(
+      ['contacts', 'update', pos('people/c1'), '--email=a@example.com', '--email=b@example.com', '--phone='],
+      { account: undefined },
+    );
+  });
+});

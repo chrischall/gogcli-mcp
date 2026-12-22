@@ -695,3 +695,12 @@ describe('gog_calendar_raw', () => {
     expect(last()).toEqual([['calendar', 'raw', pos('primary'), pos('e1'), '--pretty'], { account: 'me@x.com', lossless: true }]);
   });
 });
+
+describe('gog_calendar_labels', () => {
+  it('lists the primary calendar\'s labels by default, or a given calendar\'s', async () => {
+    await harness.callTool('gog_calendar_labels', {});
+    expect(lib.runOrDiagnose).toHaveBeenLastCalledWith(['calendar', 'labels'], { account: undefined });
+    await harness.callTool('gog_calendar_labels', { calendarId: 'team@example.com' });
+    expect(lib.runOrDiagnose).toHaveBeenLastCalledWith(['calendar', 'labels', pos('team@example.com')], { account: undefined });
+  });
+});

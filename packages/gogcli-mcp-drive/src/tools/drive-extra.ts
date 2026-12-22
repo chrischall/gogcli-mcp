@@ -80,14 +80,17 @@ export function registerExtraDriveTools(server: McpServer): void {
       out: z.string().optional().describe('Output file path (default: gogcli config dir)'),
       format: z.string().optional().describe('Export format for Google Docs: pdf, csv, xlsx, pptx, txt, png, docx, md (default: inferred)'),
       overwrite: z.boolean().optional().describe('Overwrite the output file if it already exists (gog refuses otherwise)'),
+      maxBytes: z.number().int().positive().optional().describe('Fail, leaving no file behind, if the download is larger than this many bytes. Cannot be combined with overwrite.'),
       account: accountParam,
     }),
-  }, async ({ fileId, out, format, overwrite, account }) => {
+  }, async ({ fileId, out, format, overwrite, maxBytes, account }) => {
+    if (maxBytes !== undefined && overwrite) throw new Error('maxBytes cannot be combined with overwrite: a bounded download only writes a new file.');
     if (out) confinePath(out, 'out');
     const args: GogArg[] = ['drive', 'download', pos(fileId)];
     if (out) args.push(`--out=${out}`);
     if (format) args.push(`--format=${format}`);
     if (overwrite) args.push('--overwrite');
+    if (maxBytes !== undefined) args.push(`--max-bytes=${maxBytes}`);
     return runOrDiagnose(args, { account });
   });
 
