@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.14.0](https://github.com/chrischall/gogcli-mcp/compare/v4.13.1...v4.14.0) (2026-12-22)
+
+
+### Features
+
+* require gog 0.50.0 and expose its new Gmail, Calendar, Docs, Contacts, Chat and Drive features ([#500](https://github.com/chrischall/gogcli-mcp/issues/500)) ([05d516f](https://github.com/chrischall/gogcli-mcp/commit/05d516f53aa265de33b8b1b2bc9032a196216d1d))
+
+
+### Bug Fixes
+
+* shorten 12 package descriptions so the MCP Registry accepts them ([#502](https://github.com/chrischall/gogcli-mcp/issues/502)) ([be3c506](https://github.com/chrischall/gogcli-mcp/commit/be3c506e92c081f3ace6e77b63d2bb025ee3bcc1))
+
 ## [4.13.1](https://github.com/chrischall/gogcli-mcp/compare/v4.13.0...v4.13.1) (2026-12-20)
 
 

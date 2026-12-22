@@ -1,7 +1,7 @@
 {
   "name": "gogcli-mcp-keep",
   "displayName": "gogcli (Keep)",
-  "version": "4.13.1",
+  "version": "4.14.0",
   "description": "Google Keep for Claude via gogcli — auth + notes and attachments (Workspace only, via a service account with domain-wide delegation)",
   "author": {
     "name": "Chris Hall",
