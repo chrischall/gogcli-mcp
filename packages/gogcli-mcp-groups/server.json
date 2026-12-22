@@ -1,7 +1,7 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.chrischall/gogcli-mcp-groups",
-  "description": "Google Groups for Claude via gogcli — auth + Google Groups and their members via the Cloud Identity API (Workspace only)",
+  "description": "Google Groups via gogcli: groups and their members (Workspace only)",
   "repository": {
     "url": "https://github.com/chrischall/gogcli-mcp",
     "source": "github",

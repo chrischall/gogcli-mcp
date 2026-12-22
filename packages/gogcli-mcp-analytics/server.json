@@ -1,7 +1,7 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.chrischall/gogcli-mcp-analytics",
-  "description": "Google Analytics for Claude via gogcli — auth + read-only GA4 account summaries and reports (Analytics Admin + Data APIs)",
+  "description": "Google Analytics via gogcli: read-only GA4 account summaries and reports",
   "repository": {
     "url": "https://github.com/chrischall/gogcli-mcp",
     "source": "github",

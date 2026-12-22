@@ -1,7 +1,7 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.chrischall/gogcli-mcp-youtube",
-  "description": "YouTube for Claude via gogcli — auth + videos, channels, playlists, comments, subscriptions and search (YouTube Data API v3)",
+  "description": "YouTube via gogcli: videos, channels, playlists, comments, subscriptions and search",
   "repository": {
     "url": "https://github.com/chrischall/gogcli-mcp",
     "source": "github",

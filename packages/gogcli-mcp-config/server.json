@@ -1,7 +1,7 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.chrischall/gogcli-mcp-config",
-  "description": "gogcli configuration for Claude — auth + gog config (get, set, list, keys, path, per-account Gmail no-send guards)",
+  "description": "gogcli configuration: gog config settings and per-account Gmail no-send guards",
   "repository": {
     "url": "https://github.com/chrischall/gogcli-mcp",
     "source": "github",
