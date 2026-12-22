@@ -1332,3 +1332,32 @@ describe('server paths are confined to GOG_FILE_ROOTS', () => {
     expect(runner.run).not.toHaveBeenCalled();
   });
 });
+
+describe('gog_gmail_search newest (gog >= 0.49)', () => {
+  it('passes --newest', async () => {
+    vi.mocked(runner.run).mockResolvedValue('{"threads":[]}');
+    const harness = await setupHandlers();
+    await harness.callTool('gog_gmail_search', { query: 'q', newest: true });
+    expect(runner.run).toHaveBeenCalledWith(['gmail', 'search', pos('q'), '--newest'], { account: undefined });
+  });
+
+  it('recognises a newest cursor, so paging on does not need the flag repeated', async () => {
+    vi.mocked(runner.run).mockResolvedValue('{"threads":[]}');
+    const harness = await setupHandlers();
+    await harness.callTool('gog_gmail_search', { query: 'q', pageToken: 'gog-newest-v1:abc' });
+    expect(runner.run).toHaveBeenCalledWith(
+      ['gmail', 'search', pos('q'), '--newest', '--page=gog-newest-v1:abc'], { account: undefined },
+    );
+  });
+
+  it('hands a cursor too large for argv to gog as a file', async () => {
+    vi.mocked(runner.run).mockResolvedValue('{"threads":[]}');
+    const harness = await setupHandlers();
+    const cursor = `gog-newest-v1:${'a'.repeat(200_000)}`;
+    await harness.callTool('gog_gmail_search', { query: 'q', newest: true, pageToken: cursor });
+    expect(runner.run).toHaveBeenCalledWith(
+      ['gmail', 'search', pos('q'), '--newest', { kind: 'file', flag: 'page-file', contents: cursor, ext: undefined }],
+      { account: undefined },
+    );
+  });
+});

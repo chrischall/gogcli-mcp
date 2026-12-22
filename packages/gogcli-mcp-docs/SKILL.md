@@ -5,7 +5,7 @@ description: Use when the user asks to read, write, edit, export, or comment on 
 
 # gogcli-mcp-docs
 
-Extended Google Docs MCP server via [gogcli](https://github.com/openclaw/gogcli) — 85 tools: 8 auth + 7 base Docs + 69 extra dedicated Docs tools + `gog_upload_slots`.
+Extended Google Docs MCP server via [gogcli](https://github.com/openclaw/gogcli) — 88 tools: 8 auth + 7 base Docs + 72 extra dedicated Docs tools + `gog_upload_slots`.
 
 - **Source:** [github.com/chrischall/gogcli-mcp](https://github.com/chrischall/gogcli-mcp)
 
@@ -42,6 +42,8 @@ Extended Google Docs MCP server via [gogcli](https://github.com/openclaw/gogcli)
 | `gog_docs_format` | Apply character / paragraph formatting |
 | `gog_docs_insert` | Insert text at a specific position |
 | `gog_docs_insert_file_chip` | Insert a native Drive file smart chip for a Drive file ID |
+| `gog_docs_list_dropdowns` | List the doc's dropdown definitions and their options |
+| `gog_docs_insert_dropdown` | Insert a dropdown chip from an existing dropdown definition |
 | `gog_docs_list_tabs` | List all document tabs |
 | `gog_docs_read` | Read doc as plain text or raw JSON |
 | `gog_docs_sed` | Stream-edit with sed-like regex |

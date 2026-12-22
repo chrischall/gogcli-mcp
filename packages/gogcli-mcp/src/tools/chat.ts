@@ -96,11 +96,16 @@ export function registerChatTools(server: McpServer): void {
     annotations: { readOnlyHint: true, openWorldHint: true },
     inputSchema: z.object({
       ...paginationParams,
+      sort: z.enum(['recent']).optional().describe(
+        'recent: most recently active space first (each space carries lastActiveTime when Google reports it). Fetches every page, so do not combine it with pageToken.',
+      ),
       account: accountParam,
     }),
-  }, async ({ max, pageToken, page, all, account }) => {
+  }, async ({ max, pageToken, page, all, sort, account }) => {
     const args: GogArg[] = ['chat', 'spaces', 'list'];
-    pushPaginationFlags(args, { max, pageToken, page, all });
+    // gog can only sort a complete list, so --sort requires --all.
+    pushPaginationFlags(args, { max, pageToken, page, all: all || sort !== undefined });
+    if (sort) args.push(`--sort=${sort}`);
     return runOrDiagnose(args, { account });
   });
 
@@ -180,6 +185,7 @@ export function registerChatTools(server: McpServer): void {
     description:
       'Read messages in a space. The JSON carries each message\'s @-mentions and a summary of its emoji reactions '
       + '(gog >= 0.38.0) alongside the text, so "who was tagged" and "did anyone react" are answerable without extra calls. '
+      + 'senderName (users/…) and senderType (HUMAN or BOT) identify who wrote it; display names can be changed or shared. '
       + 'unread=true returns only what arrived after the account last read the space — the cheap way to answer "what did I '
       + 'miss". Newest-first needs an explicit order="createTime desc"; Chat\'s own default is oldest-first.'
       + workspaceOnlyNote,

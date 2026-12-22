@@ -286,6 +286,20 @@ export function registerExtraCalendarTools(server: McpServer): void {
     return runOrDiagnose(['calendar', 'colors'], { account });
   });
 
+  server.registerTool('gog_calendar_labels', {
+    description: 'List a calendar\'s event labels (ID, color, and name when one is set) — the values the label parameter of '
+      + 'gog_calendar_create and gog_calendar_update accepts. A label with no name can only be used by ID.',
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    inputSchema: z.object({
+      calendarId: z.string().optional().describe('Calendar ID (default: primary)'),
+      account: accountParam,
+    }),
+  }, async ({ calendarId, account }) => {
+    const args: GogArg[] = ['calendar', 'labels'];
+    if (calendarId) args.push(pos(calendarId));
+    return runOrDiagnose(args, { account });
+  });
+
   server.registerTool('gog_calendar_acl', {
     description: 'List the access control list (sharing rules) for a calendar.',
     annotations: { readOnlyHint: true, openWorldHint: true },

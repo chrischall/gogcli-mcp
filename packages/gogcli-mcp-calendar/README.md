@@ -42,7 +42,7 @@ npm install -g gogcli-mcp-calendar
 claude mcp add gogcli-calendar -- gogcli-mcp-calendar
 ```
 
-## Tools (47)
+## Tools (48)
 
 8 auth tools (`gog_auth_*`), plus:
 
@@ -67,6 +67,7 @@ claude mcp add gogcli-calendar -- gogcli-mcp-calendar
 | `gog_calendar_changed` | Most recently changed events |
 | `gog_calendar_freebusy` | Free/busy intervals |
 | `gog_calendar_colors` | Calendar and event color palette |
+| `gog_calendar_labels` | A calendar's event labels |
 | `gog_calendar_acl` | A calendar's sharing rules |
 | `gog_calendar_move` | Move an event to another calendar (asks first when guests are emailed) |
 | `gog_calendar_out_of_office` | Out of Office block (asks first unless autoDecline is none) |

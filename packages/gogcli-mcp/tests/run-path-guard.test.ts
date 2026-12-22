@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { mkdtemp, rm } from 'node:fs/promises';
+import { writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { assertRunPathsConfined } from '../src/run-path-guard.js';
@@ -102,6 +103,12 @@ describe('assertRunPathsConfined', () => {
     it('refuses an out-of-root path smuggled after a comma in a repeatable flag', () => {
       expect(() => assertRunPathsConfined('gmail', 'drafts', ['create', `--attach=${join(scratch, 'ok.pdf')},${ssh}`]))
         .toThrow(/outside the directories/);
+    });
+
+    it('allows an existing in-root file whose name contains a comma', () => {
+      const path = join(scratch, 'Report, final.pdf');
+      writeFileSync(path, 'x');
+      expect(() => assertRunPathsConfined('gmail', 'drafts', ['create', `--attach=${path}`])).not.toThrow();
     });
 
     it('ignores empty and stdin parts of a comma-split value', () => {

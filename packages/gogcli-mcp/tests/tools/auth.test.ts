@@ -425,3 +425,41 @@ describe('gog_auth_run', () => {
     expect(result.content[0].text).toBe('Error: List failed');
   });
 });
+
+describe('gmailScope / onlyRequestedScopes (gog >= 0.50)', () => {
+  const extra = { gmailScope: 'modify', onlyRequestedScopes: true };
+  const flags = ['--gmail-scope=modify', '--no-include-granted-scopes'];
+
+  it('gog_auth_add forces consent when the scopes are narrowed', async () => {
+    vi.mocked(runner.run).mockResolvedValue('ok');
+    const harness = await setupHandlers();
+    await harness.callTool('gog_auth_add', { email: 'user@gmail.com', services: 'gmail', ...extra });
+    expect(runner.run).toHaveBeenCalledWith(
+      ['auth', 'add', pos('user@gmail.com'), '--services', 'gmail', ...flags, '--force-consent'],
+      { interactive: true, timeout: 300_000 },
+    );
+  });
+
+  it('both remote steps carry the same flags', async () => {
+    vi.mocked(runner.run).mockResolvedValue('ok');
+    const harness = await setupHandlers();
+    await harness.callTool('gog_auth_add_url', { email: 'user@gmail.com', services: 'gmail', ...extra });
+    expect(runner.run).toHaveBeenLastCalledWith(
+      ['auth', 'add', pos('user@gmail.com'), '--remote', '--step', '1', '--services', 'gmail', '--force-consent', ...flags],
+      { redactMode: 'tokens' },
+    );
+    await harness.callTool('gog_auth_add_complete', {
+      email: 'user@gmail.com', redirectUrl: 'http://127.0.0.1/cb?code=c&state=s', services: 'gmail', ...extra,
+    });
+    expect(runner.run).toHaveBeenLastCalledWith(
+      ['auth', 'add', pos('user@gmail.com'), '--remote', '--step', '2', '--auth-url',
+        'http://127.0.0.1/cb?code=c&state=s', '--services', 'gmail', '--force-consent', ...flags],
+    );
+  });
+
+  it('rejects an unknown Gmail scope mode', async () => {
+    const harness = await setupHandlers();
+    const result = await harness.callTool('gog_auth_add_url', { email: 'user@gmail.com', gmailScope: 'everything' });
+    expect(result.isError).toBe(true);
+  });
+});

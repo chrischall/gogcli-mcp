@@ -14,6 +14,9 @@ export function vetContactsRun(subcommand: string, args: readonly string[]): str
   return gatedElsewhere('gog contacts batch delete', 'gog_contacts_run', 'deletes contacts for good, with no Trash to restore them from', 'gog_contacts_batch_delete');
 }
 
+/** A contact field that takes one value or a list (gog >= 0.50 repeats the flag per value). */
+export const oneOrMany = z.union([z.string(), z.array(z.string())]);
+
 export function registerContactsTools(server: McpServer): void {
   server.registerTool('gog_contacts_search', {
     description: 'Search personal Google Contacts by name, email, or phone. Returns at most 30 matches (Google\'s ceiling for contact search). For searching the Workspace directory (internal users not in your personal contacts), use gog_people_search from gogcli-mcp-contacts.',
@@ -53,8 +56,8 @@ export function registerContactsTools(server: McpServer): void {
     inputSchema: z.object({
       givenName: z.string().describe('Given (first) name'),
       familyName: z.string().optional().describe('Family (last) name'),
-      email: z.string().optional().describe('Email address'),
-      phone: z.string().optional().describe('Phone number'),
+      email: oneOrMany.optional().describe('Email address, or a list of them'),
+      phone: oneOrMany.optional().describe('Phone number, or a list of them'),
       org: z.string().optional().describe('Organization/company name'),
       title: z.string().optional().describe('Job title'),
       account: accountParam,
@@ -62,8 +65,8 @@ export function registerContactsTools(server: McpServer): void {
   }, async ({ givenName, familyName, email, phone, org, title, account }) => {
     const args: GogArg[] = ['contacts', 'create', `--given=${givenName}`];
     if (familyName) args.push(`--family=${familyName}`);
-    if (email) args.push(`--email=${email}`);
-    if (phone) args.push(`--phone=${phone}`);
+    if (email) for (const e of [email].flat()) args.push(`--email=${e}`);
+    if (phone) for (const p of [phone].flat()) args.push(`--phone=${p}`);
     if (org) args.push(`--org=${org}`);
     if (title) args.push(`--title=${title}`);
     return runOrDiagnose(args, { account });

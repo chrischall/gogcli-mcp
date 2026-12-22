@@ -163,6 +163,10 @@
       "description": "Show the available calendar and event color palette"
     },
     {
+      "name": "gog_calendar_labels",
+      "description": "List a calendar's event labels"
+    },
+    {
       "name": "gog_calendar_acl",
       "description": "List the access control list (sharing rules) for a calendar"
     },

@@ -63,9 +63,6 @@ async function readForm(formId: string, account: string | undefined) {
 const QUESTION_TYPES = ['text', 'paragraph', 'radio', 'checkbox', 'dropdown', 'scale', 'date', 'time'] as const;
 const EVENT_TYPES = ['RESPONSES', 'SCHEMA'] as const;
 
-/** Escape ',' for a kong slice flag (no `sep` tag), which splits each value on unescaped commas. */
-const escapeListComma = (value: string): string => value.replaceAll(',', '\\,');
-
 export function registerExtraFormsTools(server: McpServer): void {
   server.registerTool('gog_forms_raw', {
     description: 'Dump the raw Google Forms API response for a form (Forms.Get) as JSON, verbatim and lossless. '
@@ -193,12 +190,12 @@ export function registerExtraFormsTools(server: McpServer): void {
     if (type) args.push(`--type=${type}`);
     if (description) args.push(`--description=${description}`);
     if (required) args.push('--required');
-    // gog's --option/--correct are kong slice flags split on ',': escape each comma so one
-    // value ("Yes, I agree") stays one value. kong's SplitEscaped turns `\,` back into ','.
-    for (const option of options ?? []) args.push(`--option=${escapeListComma(option)}`);
+    // Passed verbatim: gog >= 0.50 keeps commas inside each --option/--correct. An escaped
+    // comma (needed before that) would now put a literal backslash in the form.
+    for (const option of options ?? []) args.push(`--option=${option}`);
     if (index !== undefined) args.push(`--index=${index}`);
     if (points !== undefined) args.push(`--points=${points}`);
-    for (const answer of correct ?? []) args.push(`--correct=${escapeListComma(answer)}`);
+    for (const answer of correct ?? []) args.push(`--correct=${answer}`);
     if (scaleLow !== undefined) args.push(`--scale-low=${scaleLow}`);
     if (scaleHigh !== undefined) args.push(`--scale-high=${scaleHigh}`);
     if (scaleLowLabel) args.push(`--scale-low-label=${scaleLowLabel}`);

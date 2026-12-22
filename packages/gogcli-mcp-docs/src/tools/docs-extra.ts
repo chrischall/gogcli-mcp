@@ -1324,6 +1324,49 @@ export function registerExtraDocsTools(server: McpServer): void {
     return runOrDiagnose(args, { account });
   });
 
+  server.registerTool('gog_docs_list_dropdowns', {
+    description: 'List the dropdown definitions in a Google Doc (per tab) with their options: the IDs, titles and values gog_docs_insert_dropdown takes.',
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    inputSchema: z.object({
+      docId: z.string().describe('Doc ID (from the URL)'),
+      tab: z.string().optional().describe('Only list dropdowns defined in this tab (title or ID)'),
+      account: accountParam,
+    }),
+  }, async ({ docId, tab, account }) => {
+    const args: GogArg[] = ['docs', 'list-dropdowns', pos(docId)];
+    if (tab) args.push(`--tab=${tab}`);
+    return runOrDiagnose(args, { account });
+  });
+
+  server.registerTool('gog_docs_insert_dropdown', {
+    description: 'Insert a native dropdown chip into a Google Doc from a dropdown definition the doc ALREADY has (see gog_docs_list_dropdowns; the Docs API cannot create a new definition). Placed at the end of the doc unless index or at says otherwise.',
+    annotations: { destructiveHint: true, openWorldHint: true },
+    inputSchema: z.object({
+      docId: z.string().describe('Doc ID (from the URL)'),
+      definition: z.string().describe('Dropdown definition ID or title, defined in the tab being written to'),
+      option: z.string().optional().describe('Option ID or display value to select (default: the definition\'s first option)'),
+      index: z.number().int().optional().describe('Character index to insert at. Omit or use atEnd for end-of-doc.'),
+      at: z.string().optional().describe('Anchor by literal text: the matched text is DELETED and the dropdown takes its place'),
+      occurrence: z.number().int().optional().describe('Use the Nth `at` match (1-based; required when `at` is ambiguous)'),
+      matchCase: z.boolean().optional().describe('Case-sensitive `at` matching'),
+      atEnd: z.boolean().optional().describe('Insert at end-of-doc/tab (mutually exclusive with index)'),
+      tab: z.string().optional().describe('Target a specific tab by title or ID (default: the first tab)'),
+      batch: z.string().optional().describe('Append this mutation to a persisted batch (from gog_batch_begin) instead of applying it — nothing changes in the doc until gog_batch_end submits the batch.'),
+      account: accountParam,
+    }),
+  }, async ({ docId, definition, option, index, at, occurrence, matchCase, atEnd, tab, batch, account }) => {
+    const args: GogArg[] = ['docs', 'insert-dropdown', pos(docId), `--definition=${definition}`];
+    if (option) args.push(`--option=${option}`);
+    if (index !== undefined) args.push(`--index=${index}`);
+    if (at) args.push(`--at=${at}`);
+    if (occurrence !== undefined) args.push(`--occurrence=${occurrence}`);
+    if (matchCase) args.push('--match-case');
+    if (atEnd) args.push('--at-end');
+    if (tab) args.push(`--tab=${tab}`);
+    if (batch) args.push(`--batch=${batch}`);
+    return runOrDiagnose(args, { account });
+  });
+
   server.registerTool('gog_docs_add_tab', {
     description: 'Add a tab to a Google Doc. Tabs partition a doc into independently-addressable sections (multi-tab docs). Optionally set the title, zero-based position, parent tab (for nesting), and an emoji icon.',
     annotations: { destructiveHint: false, openWorldHint: true },
