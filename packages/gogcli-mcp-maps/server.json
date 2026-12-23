@@ -7,12 +7,12 @@
     "source": "github",
     "subfolder": "packages/gogcli-mcp-maps"
   },
-  "version": "4.14.1",
+  "version": "4.14.2",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "gogcli-mcp-maps",
-      "version": "4.14.1",
+      "version": "4.14.2",
       "transport": {
         "type": "stdio"
       },

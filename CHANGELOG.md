@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.14.2](https://github.com/chrischall/gogcli-mcp/compare/v4.14.1...v4.14.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** bump @chrischall/mcp-utils to 3.17.1 ([#505](https://github.com/chrischall/gogcli-mcp/issues/505)) ([91764c0](https://github.com/chrischall/gogcli-mcp/commit/91764c0f1700ae74f5726a3bb64d407d999a9e5f))
+* **deps:** bump the MCP SDK to 2.6.0 ([#507](https://github.com/chrischall/gogcli-mcp/issues/507)) ([78a6946](https://github.com/chrischall/gogcli-mcp/commit/78a6946681f70dd5a1c90c66020fb54f5c7569c5))
+
 ## [4.14.1](https://github.com/chrischall/gogcli-mcp/compare/v4.14.0...v4.14.1) (2026-12-22)
 
 

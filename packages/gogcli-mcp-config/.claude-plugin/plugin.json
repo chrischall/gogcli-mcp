@@ -1,7 +1,7 @@
 {
   "name": "gogcli-mcp-config",
   "displayName": "gogcli (Config)",
-  "version": "4.14.1",
+  "version": "4.14.2",
   "description": "gogcli configuration for Claude — auth + gog config (get, set, list, keys, path, per-account Gmail no-send guards)",
   "author": {
     "name": "Chris Hall",

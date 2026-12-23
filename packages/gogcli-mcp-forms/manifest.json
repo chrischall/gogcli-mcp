@@ -3,7 +3,7 @@
   "manifest_version": "0.3",
   "name": "gogcli-mcp-forms",
   "display_name": "gogcli (Forms)",
-  "version": "4.14.1",
+  "version": "4.14.2",
   "description": "Google Forms for Claude via gogcli — auth + forms, questions, publishing, responses and response watches",
   "author": {
     "name": "Chris Hall",
