@@ -46,7 +46,7 @@ claude mcp add gogcli-docs -- gogcli-mcp-docs
 
 ## Extra Docs Tools (73)
 
-Plus 8 auth tools, 7 base Docs tools (info, cat, create, write, find-replace, structure, run) and `gog_upload_slots` — 86 in all. The table below covers the most-used; `manifest.json` lists every one.
+Plus 8 auth tools, 7 base Docs tools (info, cat, create, write, find-replace, structure, run) and `gog_upload_slots` — 91 in all. The table below covers the most-used; `manifest.json` lists every one.
 
 | Tool | Description |
 |------|-------------|

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { McpServer, CallToolResult } from '@modelcontextprotocol/server';
 import { errorResult, rawTextResult, minifiedResult, stripMediaUrls } from '@chrischall/mcp-utils';
 import { run } from '../runner.js';
+import { PartialOutputError } from '../partial-output-error.js';
 import type { GogArg } from '../runner.js';
 import { normalizeTimestamps } from '../timestamps.js';
 import { stripConsumedPageToken } from '../pagination.js';
@@ -308,7 +309,10 @@ export function formatAccountList(raw: string): string {
 // can reuse this so the error keeps the same diagnostic quality as everywhere
 // else.
 export async function diagnose(err: unknown): Promise<CallToolResult> {
+  // Hints are chosen from gog's own error text only, never from the results it
+  // printed before failing: those are the user's data (#514).
   const errText = errorText(err);
+  const shown = err instanceof PartialOutputError ? `${errText}\n${err.partialOutput}` : errText;
 
   const isInvalidGrant = INVALID_GRANT_PATTERN.test(errText);
 
@@ -338,12 +342,12 @@ export async function diagnose(err: unknown): Promise<CallToolResult> {
   // is appended only when the failure is about that (PRIV-1, fleet-audit
   // #1012). Every other error used to echo every identity on the host to the
   // model, and spawn a `gog auth list`, for nothing.
-  if (!isAuthError && !isInvalidGrant) return errorResult(`${errText}${hint}`);
+  if (!isAuthError && !isInvalidGrant) return errorResult(`${shown}${hint}`);
   try {
     const accounts = formatAccountList(await run(['auth', 'list']));
-    return errorResult(`${errText}\n\nConfigured accounts:\n${accounts || '(none)'}${hint}`);
+    return errorResult(`${shown}\n\nConfigured accounts:\n${accounts || '(none)'}${hint}`);
   } catch {
-    return errorResult(`${errText}${hint}`);
+    return errorResult(`${shown}${hint}`);
   }
 }
 

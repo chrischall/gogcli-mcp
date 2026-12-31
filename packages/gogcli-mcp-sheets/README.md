@@ -46,7 +46,7 @@ claude mcp add gogcli-sheets -- gogcli-mcp-sheets
 
 ## Extra Sheets Tools (67)
 
-Plus 8 auth tools and 8 base Sheets tools (get, update, append, clear, metadata, create, find-replace, run) — 80 in all.
+Plus 8 auth tools and 8 base Sheets tools (get, update, append, clear, metadata, create, find-replace, run) — 83 in all.
 
 | Tool | Description |
 |------|-------------|

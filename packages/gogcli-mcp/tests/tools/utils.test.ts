@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as runner from '../../src/runner.js';
 import { runOrDiagnose, pushPaginationFlags, formatAccountList, formatAuthHealth } from '../../src/tools/utils.js';
 import { pos } from '../../src/argv.js';
+import { PartialOutputError } from '../../src/partial-output-error.js';
 
 // PARTIAL mock: only `run` is stubbed; everything else stays real.
 vi.mock('../../src/runner.js', async (importOriginal) => ({
@@ -611,5 +612,36 @@ describe('formatAuthHealth', () => {
   it('falls back to trimmed raw text when the output is not the expected JSON', () => {
     expect(formatAuthHealth('  not json\n', NOW)).toBe('not json');
     expect(formatAuthHealth('{"foo":1}', NOW)).toBe('{"foo":1}');
+  });
+});
+
+describe('runOrDiagnose — partial output on failure (#514)', () => {
+  const failWith = async (message: string, output: string) => {
+    vi.mocked(runner.run).mockRejectedValue(new PartialOutputError(message, output));
+    const result = await runOrDiagnose(['sheets', 'reconcile'], { includeStdoutOnError: true });
+    expect(result.isError).toBe(true);
+    return (result.content[0] as { text: string }).text;
+  };
+
+  it.each([
+    '{"mismatches":[{"expected":512,"actual":7}]}',
+    '{"expected":"Unauthorized"}',
+    '{"expected":"invalid_grant"}',
+    '{"expected":"quota"}',
+  ])('shows %s without taking a hint from it', async (output) => {
+    expect(await failWith('1 cells did not match', output)).toBe(`Error: 1 cells did not match\n${output}`);
+    expect(runner.run).toHaveBeenCalledTimes(1); // no `auth list`
+  });
+
+  it('still takes a hint from gog\'s own error text, and keeps the output', async () => {
+    const text = await failWith('googleapi: Error 503: backend error', '{"failed":1}');
+    expect(text).toContain('{"failed":1}');
+    expect(text).toMatch(/retry/i);
+  });
+
+  it('keeps the output when the failure is an auth one', async () => {
+    const text = await failWith('oauth2: invalid_grant', '{"failed":1}');
+    expect(text).toContain('{"failed":1}');
+    expect(runner.run).toHaveBeenCalledWith(['auth', 'list']);
   });
 });
