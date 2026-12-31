@@ -46,7 +46,7 @@ claude mcp add gogcli-gmail -- gogcli-mcp-gmail
 
 ## Extra Gmail Tools (68)
 
-Plus 8 auth tools, 6 base Gmail tools (search, get, send, reply, reply_all, run) and `gog_upload_slots`: 81 in all.
+Plus 8 auth tools, 6 base Gmail tools (search, get, send, reply, reply_all, run) and `gog_upload_slots`: 83 in all.
 
 ### Read
 

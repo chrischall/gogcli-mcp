@@ -4,6 +4,7 @@ import { currentCallSignal, killOnCancel, parseBoolEnv, readEnvVar, redactSecret
 import { naiveSourceTimeZone } from './timestamps.js';
 import { forbiddenArgReason } from './arg-guard.js';
 import { isGogPositional, type GogPositional } from './argv.js';
+import { PartialOutputError } from './partial-output-error.js';
 
 export type { GogPositional } from './argv.js';
 
@@ -110,7 +111,8 @@ export interface RunOptions {
   // and the call rejects, so one oversized download (a multi-GB Drive file read
   // through runBinary) cannot exhaust this process's memory.
   maxOutputBytes?: number;
-  // On a non-zero exit, put whatever gog wrote to stdout after its error text.
+  // On a non-zero exit, reject with a PartialOutputError carrying whatever gog
+  // wrote to stdout, which diagnose() shows after the error text.
   // For multi-item commands (docs fetch, chat attachments download, sheets
   // reconcile) that report per-item results and THEN fail: stderr alone says
   // "2 failed" without saying which, or that the rest is already done.
@@ -496,7 +498,7 @@ async function spawnGog(
           return;
         }
         const message = stderr || `gog exited with code ${code}`;
-        reject(new Error(includeStdoutOnError && partial.trim() ? `${message}\n${partial.trim()}` : message));
+        reject(includeStdoutOnError && partial.trim() ? new PartialOutputError(message, partial.trim()) : new Error(message));
       }
     });
 
@@ -604,6 +606,7 @@ export async function run(args: GogArg[], options: RunOptions = {}): Promise<str
   try {
     return redact(await spawnExecutor(fullArgs, { timeout, interactive, spawner, includeStdoutOnError }));
   } catch (err) {
+    if (err instanceof PartialOutputError) throw new PartialOutputError(base(err.message), base(err.partialOutput));
     // A thrown non-Error would make `.message` undefined and redact() blow up
     // with a TypeError, masking the real failure. Same instanceof guard the
     // codebase already uses in errorText() (tools/utils.ts).

@@ -1,3 +1,4 @@
+import { PartialOutputError } from '../src/partial-output-error.js';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { EventEmitter } from 'node:events';
 import { spawn as mockedSpawn } from 'node:child_process';
@@ -205,22 +206,27 @@ describe('run', () => {
     await expect(run(['calendar', 'freebusy'], { spawner: makeSpawner(code, stdout, 'boom') })).rejects.toThrow('boom');
   });
 
-  it('puts stdout after the error text only when includeStdoutOnError is set', async () => {
+  it('carries stdout beside the error text, only when includeStdoutOnError is set', async () => {
     const out = '{"failed":1,"results":[{"documentId":"a"}]}\n';
-    await expect(run(['docs', 'fetch'], { spawner: makeSpawner(1, out, '1 failed'), includeStdoutOnError: true }))
-      .rejects.toThrow('1 failed\n{"failed":1,"results":[{"documentId":"a"}]}');
-    const plain = await run(['docs', 'fetch'], { spawner: makeSpawner(1, out, '1 failed') }).catch((e: Error) => e.message);
-    expect(plain).toBe('1 failed');
-    const empty = await run(['docs', 'fetch'], { spawner: makeSpawner(1, '\n', '1 failed'), includeStdoutOnError: true }).catch((e: Error) => e.message);
-    expect(empty).toBe('1 failed');
+    const fail = (stdout: string, includeStdoutOnError?: boolean) =>
+      run(['docs', 'fetch'], { spawner: makeSpawner(1, stdout, '1 failed'), includeStdoutOnError }).catch((e: unknown) => e);
+    const kept = await fail(out, true);
+    expect(kept).toBeInstanceOf(PartialOutputError);
+    expect(kept).toMatchObject({ message: '1 failed', partialOutput: out.trim() });
+    for (const plain of [await fail(out), await fail('\n', true)]) {
+      expect(plain).not.toBeInstanceOf(PartialOutputError);
+      expect(plain).toMatchObject({ message: '1 failed' });
+    }
   });
 
-  it('redacts stdout it puts in an error', async () => {
+  it('redacts the stdout and the message of such an error', async () => {
     const token = `ya29.${'a'.repeat(40)}`;
-    const message = await run(['docs', 'fetch'], { spawner: makeSpawner(1, `{"x":"${token}"}`, 'boom'), includeStdoutOnError: true })
-      .catch((e: Error) => e.message);
-    expect(message).toMatch(/^boom\n/);
-    expect(message).not.toContain(token);
+    const err = await run(['docs', 'fetch'], { spawner: makeSpawner(1, `{"x":"${token}"}`, `boom ${token}`), includeStdoutOnError: true })
+      .catch((e: unknown) => e) as PartialOutputError;
+    expect(err.message).toMatch(/^boom /);
+    expect(err.message).not.toContain(token);
+    expect(err.partialOutput).toMatch(/^\{"x":/);
+    expect(err.partialOutput).not.toContain(token);
   });
 
   it('returns stdout on exit code 0', async () => {
