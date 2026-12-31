@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.15.0](https://github.com/chrischall/gogcli-mcp/compare/v4.14.2...v4.15.0) (2026-12-31)
+
+
+### Features
+
+* add gog 0.51 and 0.52 features to Sheets, Docs, Gmail, Chat, Drive and Calendar ([#513](https://github.com/chrischall/gogcli-mcp/issues/513)) ([a0f86a2](https://github.com/chrischall/gogcli-mcp/commit/a0f86a2fbbdedcb98033d6895ef87bcedbcff465))
+* require gog 0.52.0 and keep partial calendar results ([#511](https://github.com/chrischall/gogcli-mcp/issues/511)) ([c2d1f11](https://github.com/chrischall/gogcli-mcp/commit/c2d1f11bc9819339acc381fd7f820c6fd25de959))
+
+
+### Bug Fixes
+
+* stop results from a partly failed gog call triggering sign-in or retry hints ([#515](https://github.com/chrischall/gogcli-mcp/issues/515)) ([003c330](https://github.com/chrischall/gogcli-mcp/commit/003c330b5fec53f3f2c93c0f6b530a55c381bec6))
+
 ## [4.14.2](https://github.com/chrischall/gogcli-mcp/compare/v4.14.1...v4.14.2) (2026-12-23)
 
 
