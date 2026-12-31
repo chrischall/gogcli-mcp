@@ -197,6 +197,14 @@
       "description": "List or download all attachments in a thread"
     },
     {
+      "name": "gog_gmail_thread_ids",
+      "description": "List every message in a thread by ID, date, sender and subject, without bodies"
+    },
+    {
+      "name": "gog_gmail_export_raw",
+      "description": "Save one message as an .eml file on the gog server"
+    },
+    {
       "name": "gog_gmail_labels_list",
       "description": "List all Gmail labels"
     },

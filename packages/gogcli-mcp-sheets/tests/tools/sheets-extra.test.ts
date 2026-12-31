@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { registerExtraSheetsTools } from '../../src/tools/sheets-extra.js';
 import * as lib from '../../../gogcli-mcp/src/lib.js';
 import { createTestHarness } from '@chrischall/mcp-utils/test';
@@ -1939,5 +1939,62 @@ describe('server paths are confined to GOG_FILE_ROOTS', () => {
     const tool = tools.find((t) => t.name === name)!;
     expect(tool.annotations?.readOnlyHint).not.toBe(true);
     expect(tool.annotations?.destructiveHint).toBe(true);
+  });
+});
+
+describe('gog 0.51 value tools', () => {
+  const savedRoots = process.env.GOG_FILE_ROOTS;
+  beforeEach(() => { process.env.GOG_FILE_ROOTS = '/tmp/gog-test-root'; });
+  afterEach(() => { process.env.GOG_FILE_ROOTS = savedRoots; });
+  const ROOT = lib.ATTACHMENT_DOWNLOAD_ROOT;
+  const call = async (name: string, args: Record<string, unknown>) => {
+    vi.mocked(lib.runOrDiagnose).mockResolvedValue(rawTextResult('{}'));
+    return (await setupHandlers()).callTool(name, args);
+  };
+  const target = { spreadsheetId: 'sid', range: 'S!A1:B9' };
+
+  it('import carries inline content as a temp file', async () => {
+    await call('gog_sheets_import', { ...target, content: 'a,b\n1,2' });
+    expect(lib.runOrDiagnose).toHaveBeenCalledWith(
+      ['sheets', 'import', pos('sid'), pos('S!A1:B9'), { kind: 'file', flag: 'file', contents: 'a,b\n1,2', ext: 'csv' }], { account: undefined });
+  });
+
+  it('import takes a server file, format and matchHeaders', async () => {
+    await call('gog_sheets_import', { ...target, file: `${ROOT}/x.tsv`, format: 'tsv', matchHeaders: true });
+    expect(lib.runOrDiagnose).toHaveBeenCalledWith(
+      ['sheets', 'import', pos('sid'), pos('S!A1:B9'), `--file=${ROOT}/x.tsv`, '--format=tsv', '--match-headers'], { account: undefined });
+  });
+
+  it.each([
+    ['gog_sheets_import', { ...target }, /exactly one/],
+    ['gog_sheets_import', { ...target, content: 'a', file: 'b' }, /exactly one/],
+    ['gog_sheets_import', { ...target, file: '/etc/passwd' }, /outside the directories/],
+    ['gog_sheets_upsert', { ...target, key: 'K', columns: ['A'], rowsJson: '@/etc/passwd' }, /outside the directories/],
+    ['gog_sheets_upsert', { ...target, key: 'K', columns: ['A,B'], rowsJson: '[]' }, /comma/],
+    ['gog_sheets_upsert', { ...target, key: 'K', columns: ['A'], rowsJson: 'x'.repeat(100_001) }, /100 KB/],
+    ['gog_sheets_reconcile', { spreadsheetId: 'sid', dataJson: '@/etc/passwd' }, /outside the directories/],
+    ['gog_sheets_reconcile', { spreadsheetId: 'sid', dataJson: 'x'.repeat(100_001) }, /100 KB/],
+  ])('%s refuses bad input (%#)', async (name, args, message) => {
+    const result = await call(name, args);
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toMatch(message);
+    expect(lib.runOrDiagnose).not.toHaveBeenCalled();
+  });
+
+  it('upsert previews by default and writes with apply', async () => {
+    const argv = ['sheets', 'upsert', pos('sid'), pos('S!A1:B9'), '--key=K', '--columns=A,B', '--rows-json=[{"K":"1"}]'];
+    const args = { ...target, key: 'K', columns: ['A', 'B'], rowsJson: '[{"K":"1"}]' };
+    await call('gog_sheets_upsert', args);
+    expect(lib.runOrDiagnose).toHaveBeenLastCalledWith(argv, { account: undefined });
+    await call('gog_sheets_upsert', { ...args, apply: true });
+    expect(lib.runOrDiagnose).toHaveBeenLastCalledWith([...argv, '--apply'], { account: undefined });
+  });
+
+  it('reconcile previews by default, writes with apply, and keeps mismatches on failure', async () => {
+    const opts = { account: undefined, includeStdoutOnError: true };
+    await call('gog_sheets_reconcile', { spreadsheetId: 'sid', dataJson: '[]' });
+    expect(lib.runOrDiagnose).toHaveBeenLastCalledWith(['sheets', 'reconcile', pos('sid'), '--data-json=[]'], opts);
+    await call('gog_sheets_reconcile', { spreadsheetId: 'sid', dataJson: '[]', apply: true });
+    expect(lib.runOrDiagnose).toHaveBeenLastCalledWith(['sheets', 'reconcile', pos('sid'), '--data-json=[]', '--apply'], opts);
   });
 });

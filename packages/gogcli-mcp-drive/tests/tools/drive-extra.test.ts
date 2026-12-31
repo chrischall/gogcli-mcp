@@ -95,6 +95,16 @@ describe('gog_drive_upload', () => {
     );
   });
 
+  it('asks for the committed revision of a conditional replace, and only then', async () => {
+    await harness.callTool('gog_drive_upload', { localPath: '/tmp/x.txt', replace: 'file2', ifVersion: 7, includeCommittedRevision: true });
+    expect(vi.mocked(lib.runOrDiagnose).mock.calls[0]![0]).toContain('--include-committed-revision');
+    vi.mocked(lib.runOrDiagnose).mockClear();
+    const refused = await harness.callTool('gog_drive_upload', { localPath: '/tmp/x.txt', replace: 'file2', includeCommittedRevision: true });
+    expect(refused.isError).toBe(true);
+    expect(refused.content[0].text).toMatch(/requires ifVersion/);
+    expect(lib.runOrDiagnose).not.toHaveBeenCalled();
+  });
+
   it('rejects ifVersion without replace instead of spending a gog call', async () => {
     const result = await harness.callTool('gog_drive_upload', { localPath: '/tmp/x.txt', ifVersion: 7 });
     expect(result.isError).toBe(true);

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { registerChatTools } from '../../src/tools/chat.js';
 import * as runner from '../../src/runner.js';
 import { createTestHarness } from '@chrischall/mcp-utils/test';
@@ -50,7 +50,7 @@ describe('gog_chat_spaces_list', () => {
       return undefined as never;
     });
     registerChatTools(server);
-    expect(configs.size).toBe(13);
+    expect(configs.size).toBe(14);
     for (const [name, config] of configs) {
       expect(config.description, name).toMatch(/consumer accounts|Workspace/i);
     }
@@ -388,5 +388,37 @@ describe('gog_chat_spaces_list sort (gog >= 0.50)', () => {
     const harness = await setupHandlers();
     await harness.callTool('gog_chat_spaces_list', { sort: 'recent' });
     expect(runner.run).toHaveBeenCalledWith(['chat', 'spaces', 'list', '--all', '--sort=recent'], { account: undefined });
+  });
+});
+
+describe('gog_chat_attachments_download', () => {
+  const saved = process.env.GOG_FILE_ROOTS;
+  beforeEach(() => { process.env.GOG_FILE_ROOTS = '/tmp/gog-chat-root'; });
+  afterEach(() => {
+    if (saved === undefined) delete process.env.GOG_FILE_ROOTS;
+    else process.env.GOG_FILE_ROOTS = saved;
+  });
+  const opts = { account: undefined, timeout: 300_000, includeStdoutOnError: true };
+
+  it('defaults to a directory inside the first file root, never gog\'s working directory', async () => {
+    vi.mocked(runner.run).mockResolvedValue('{"attachments":[]}');
+    await (await setupHandlers()).callTool('gog_chat_attachments_download', { name: 'spaces/A/messages/B' });
+    expect(runner.run).toHaveBeenCalledWith(
+      ['chat', 'attachments', 'download', pos('spaces/A/messages/B'), '--out=/tmp/gog-chat-root/chat-attachments/'], opts);
+  });
+
+  it('passes out and overwrite', async () => {
+    vi.mocked(runner.run).mockResolvedValue('{}');
+    await (await setupHandlers()).callTool('gog_chat_attachments_download', {
+      name: 'spaces/A/messages/B/attachments/C', out: '/tmp/gog-chat-root/c.pdf', overwrite: true,
+    });
+    expect(runner.run).toHaveBeenCalledWith(
+      ['chat', 'attachments', 'download', pos('spaces/A/messages/B/attachments/C'), '--out=/tmp/gog-chat-root/c.pdf', '--overwrite'], opts);
+  });
+
+  it('refuses an out path outside the file roots', async () => {
+    const result = await (await setupHandlers()).callTool('gog_chat_attachments_download', { name: 'spaces/A/messages/B', out: '/etc/x' });
+    expect(result.isError).toBe(true);
+    expect(runner.run).not.toHaveBeenCalled();
   });
 });

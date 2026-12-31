@@ -386,6 +386,14 @@ describe('gog_calendar_delete', () => {
 });
 
 describe('gog_calendar_respond', () => {
+  it('passes sendUpdates', async () => {
+    vi.mocked(runner.run).mockResolvedValue('{}');
+    const harness = await setupHandlers();
+    await harness.callTool('gog_calendar_respond', { calendarId: 'primary', eventId: 'evt1', status: 'declined', sendUpdates: 'none' });
+    expect(runner.run).toHaveBeenLastCalledWith(
+      ['calendar', 'respond', pos('primary'), pos('evt1'), '--status=declined', '--send-updates=none'], { account: undefined });
+  });
+
   it('calls run with status', async () => {
     vi.mocked(runner.run).mockResolvedValue('{}');
     const harness = await setupHandlers();

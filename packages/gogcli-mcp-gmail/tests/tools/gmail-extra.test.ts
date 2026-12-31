@@ -4538,3 +4538,53 @@ describe('server paths and disk writes (SEC-3/SEC-4/SEC-6)', () => {
     });
   });
 });
+
+describe('gog 0.51 / 0.52 additions', () => {
+  const savedRoots = process.env.GOG_FILE_ROOTS;
+  beforeEach(() => { process.env.GOG_FILE_ROOTS = '/tmp/gog-test-root'; });
+  afterEach(() => { process.env.GOG_FILE_ROOTS = savedRoots; });
+  it('batch_modify previews a query, then applies its checksum', async () => {
+    const q = { query: 'from:a@x.com', max: 50, add: 'Done' };
+    await harness.callTool('gog_gmail_batch_modify', q);
+    expect(lib.runOrDiagnose).toHaveBeenLastCalledWith(
+      ['gmail', 'batch', 'modify', '--query=from:a@x.com', '--max=50', '--add=Done'], { account: undefined });
+    await harness.callTool('gog_gmail_batch_modify', { ...q, apply: 'abc' });
+    expect(lib.runOrDiagnose).toHaveBeenLastCalledWith(
+      ['gmail', 'batch', 'modify', '--query=from:a@x.com', '--max=50', '--apply=abc', '--add=Done'], { account: undefined });
+  });
+
+  it.each([
+    [{ add: 'X' }, /exactly one/],
+    [{ messageIds: ['m'], query: 'q', max: 1, add: 'X' }, /exactly one/],
+    [{ query: 'q', add: 'X' }, /requires max/],
+    [{ messageIds: ['m'], apply: 'c', add: 'X' }, /only go with query/],
+    [{ messageIds: ['m'], max: 3, add: 'X' }, /only go with query/],
+  ])('batch_modify refuses %j', async (args, message) => {
+    const result = await harness.callTool('gog_gmail_batch_modify', args);
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toMatch(message);
+    expect(lib.runOrDiagnose).not.toHaveBeenCalled();
+  });
+
+  it('thread_ids lists a thread\'s messages', async () => {
+    await harness.callTool('gog_gmail_thread_ids', { threadId: 't1' });
+    expect(lib.runOrDiagnose).toHaveBeenCalledWith(['gmail', 'thread', 'ids', pos('t1')], { account: undefined });
+  });
+
+  it('export_raw writes inside the file roots only', async () => {
+    const out = `${ROOT}/m.eml`;
+    await harness.callTool('gog_gmail_export_raw', { messageId: 'm1', out });
+    expect(lib.runOrDiagnose).toHaveBeenLastCalledWith(['gmail', 'export', 'raw', pos('m1'), `--out=${out}`], { account: undefined });
+    await harness.callTool('gog_gmail_export_raw', { messageId: 'm1', out, maxBytes: 1000 });
+    expect(lib.runOrDiagnose).toHaveBeenLastCalledWith(['gmail', 'export', 'raw', pos('m1'), `--out=${out}`, '--max-bytes=1000'], { account: undefined });
+    vi.mocked(lib.runOrDiagnose).mockClear();
+    expect((await harness.callTool('gog_gmail_export_raw', { messageId: 'm1', out: '/etc/x' })).isError).toBe(true);
+    expect(lib.runOrDiagnose).not.toHaveBeenCalled();
+  });
+
+  it('drafts_create passes missingInlineImages', async () => {
+    await harness.callTool('gog_gmail_drafts_create', { subject: 's', body: 'b', replyToThreadId: 't', quote: true, missingInlineImages: 'placeholder' });
+    const argvs = [...vi.mocked(lib.runOrDiagnose).mock.calls, ...vi.mocked(lib.run).mock.calls].map(([args]) => args);
+    expect(argvs.some((args) => args.includes('--missing-inline-images=placeholder'))).toBe(true);
+  });
+});

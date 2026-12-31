@@ -459,16 +459,18 @@ export function registerCalendarTools(server: McpServer): void {
       eventId: z.string().describe('Event ID'),
       status: z.enum(['accepted', 'declined', 'tentative']).describe('Response status'),
       comment: z.string().optional().describe('Optional comment to include with response'),
+      sendUpdates: z.enum(['all', 'externalOnly', 'none']).optional().describe('Who Google emails about the response: all guests, only guests outside Google Calendar (externalOnly), or none. The organizer sees the response on the event either way.'),
       account: accountParam,
       confirmToken: confirmTokenParam,
     }),
-  }, async ({ calendarId, eventId, status, comment, account, confirmToken }, ctx) => {
+  }, async ({ calendarId, eventId, status, comment, sendUpdates, account, confirmToken }, ctx) => {
     const args: GogArg[] = ['calendar', 'respond', pos(calendarId), pos(eventId), `--status=${status}`];
     if (comment) args.push(`--comment=${comment}`);
+    if (sendUpdates) args.push(`--send-updates=${sendUpdates}`);
     const read = await readEvent(calendarId, eventId, account);
     if (read.error) return read.error;
     const { etag, ...event } = read.event;
-    const view = { calendarId, eventId, event, response: status, ...(comment ? { comment } : {}) };
+    const view = { calendarId, eventId, event, response: status, ...(comment ? { comment } : {}), ...(sendUpdates ? { sendUpdates } : {}) };
     const confirmation = await requireDispatchConfirmation(ctx, {
       action: 'calendar.respond',
       message: 'Review and confirm this response, which the organizer will see:',
@@ -476,7 +478,7 @@ export function registerCalendarTools(server: McpServer): void {
       details: view,
       unsupportedNote: 'Ask the user to respond from Google Calendar.',
       fallback: {
-        args: { calendarId, eventId, status, comment, account },
+        args: { calendarId, eventId, status, comment, sendUpdates, account },
         tool: 'gog_calendar_respond',
         account,
         confirmToken,

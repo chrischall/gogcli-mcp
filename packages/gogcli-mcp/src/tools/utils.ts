@@ -411,7 +411,7 @@ function isRejectedFieldMask(err: unknown): boolean {
 
 async function runProjected(
   args: GogArg[],
-  options: { account?: string; lossless?: boolean; fieldsMask?: string; gmailNoSend?: boolean },
+  options: { account?: string; lossless?: boolean; fieldsMask?: string; gmailNoSend?: boolean; timeout?: number; includeStdoutOnError?: boolean },
 ): Promise<string> {
   const { fieldsMask } = options;
   if (!fieldsMask) return run(args, options);
@@ -429,7 +429,7 @@ async function runProjected(
 
 export async function runOrDiagnose(
   args: GogArg[],
-  options: { account?: string; lossless?: boolean; fieldsMask?: string; stripMedia?: boolean; gmailNoSend?: boolean },
+  options: { account?: string; lossless?: boolean; fieldsMask?: string; stripMedia?: boolean; gmailNoSend?: boolean; timeout?: number; includeStdoutOnError?: boolean },
 ): Promise<CallToolResult> {
   try {
     // The single seam every tool's output passes through. Normalizing here —

@@ -232,6 +232,18 @@
       "description": "List pending suggestions (suggested insertions/deletions) in a doc with exact UTF-16 ranges (read-only)"
     },
     {
+      "name": "gog_docs_suggestions_insert",
+      "description": "Propose inserting text as a pending suggestion (asks first)"
+    },
+    {
+      "name": "gog_docs_fetch",
+      "description": "Save many Docs as resumable JSON snapshots on the gog server"
+    },
+    {
+      "name": "gog_docs_sync",
+      "description": "Push local Markdown files into tabs of a Doc from a manifest (previews by default)"
+    },
+    {
       "name": "gog_docs_trash",
       "description": "Move an entire Google Doc to Drive trash (convenience wrapper around gog drive delete)"
     },

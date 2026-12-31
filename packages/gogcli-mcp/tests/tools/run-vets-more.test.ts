@@ -444,3 +444,13 @@ describe('refusedApiCall — the second wave', () => {
     expect(refusedApiCall(api, method)).toBeUndefined();
   });
 });
+
+describe('vetDocsRun — suggestions', () => {
+  it.each([[['insert', 'd1', 'hi']], [['--index=1', 'INSERT', 'd1']]])('refuses %j', (args) => {
+    expect(vetDocsRun('suggestions', args)).toMatch(/gog_docs_suggestions_insert.*asks the user/);
+  });
+
+  it('allows listing suggestions', () => {
+    expect(vetDocsRun('suggestions', ['list', 'd1'])).toBeUndefined();
+  });
+});

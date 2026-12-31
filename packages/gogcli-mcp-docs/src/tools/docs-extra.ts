@@ -26,6 +26,9 @@ import {
 } from '../../../gogcli-mcp/src/lib.js';
 import type { GogArg } from '../../../gogcli-mcp/src/lib.js';
 
+// Many documents or tabs, one API round trip each: the runner's 30 s default is too short.
+const DOCS_BULK_TIMEOUT_MS = 300_000;
+
 const URL_ALTERNATIVE = 'or pass a public HTTPS image `url`';
 const IMAGE_BLOB_NOTE = ' On a hosted deployment, where no path on your machine exists, upload the image with gog_upload_slots and pass blobKeys instead of file.';
 
@@ -150,14 +153,17 @@ export function registerExtraDocsTools(server: McpServer): void {
       tab: z.string().optional().describe('Target tab title or ID. In json mode, returns that one tab in the legacy top-level Document shape.'),
       allTabs: z.boolean().optional().describe('Show all tabs. In json mode, returns the canonical Document response with all tab content populated.'),
       maxBytes: z.number().optional().describe('Max bytes to read in text mode (0 = unlimited; default 2000000)'),
+      suggestionsView: z.enum(['default', 'inline', 'without', 'accepted']).optional().describe('How json mode shows pending suggestions: inline, without them, or as if accepted (default: Google\'s choice for your access). Use inline for indexes and the revisionId to pass to gog_docs_suggestions_insert.'),
       chips: z.boolean().optional().describe('Render Google Docs smart chips (people, dates, rich links) inline in text mode; ignored in json mode'),
       account: accountParam,
     }),
-  }, async ({ docId, format, tab, allTabs, maxBytes, chips, account }) => {
+  }, async ({ docId, format, tab, allTabs, maxBytes, suggestionsView, chips, account }) => {
+    if (suggestionsView && format !== 'json') throw new Error('suggestionsView requires format "json".');
     if (format === 'json') {
       const args: GogArg[] = ['docs', 'raw', pos(docId), '--pretty'];
       if (tab) args.push(`--tab=${tab}`);
       if (allTabs) args.push('--all-tabs');
+      if (suggestionsView) args.push(`--suggestions-view=${suggestionsView}`);
       // Verbatim by contract: see the `lossless` note on runOrDiagnose.
       return runOrDiagnose(args, { account, lossless: true });
     }
@@ -295,6 +301,99 @@ export function registerExtraDocsTools(server: McpServer): void {
     const args: GogArg[] = ['docs', 'suggestions', 'list', pos(docId)];
     if (tab) args.push(`--tab=${tab}`);
     return runOrDiagnose(args, { account });
+  });
+
+  server.registerTool('gog_docs_suggestions_insert', {
+    description: 'Propose inserting plain text into a Google Doc as a pending suggestion, which someone then accepts or rejects in '
+      + 'Docs. The Doc itself does not change. Read the Doc first with gog_docs_read (format "json", suggestionsView "inline") '
+      + 'for the index and revisionId; if the Doc has changed since, nothing is suggested. The owner and collaborators can be '
+      + 'notified, so this asks the MCP host to show the user a confirmation prompt with the Doc and the text; nothing is '
+      + 'suggested unless they accept.' + CONFIRM_FALLBACK_DESCRIPTION,
+    annotations: { destructiveHint: false, openWorldHint: true },
+    inputSchema: z.object({
+      docId: z.string().describe('Doc ID (from the URL)'),
+      text: z.string().min(1).describe('Plain text to suggest'),
+      index: z.number().int().min(1).describe('UTF-16 offset in the tab body to insert at'),
+      revision: z.string().min(1).describe('revisionId from the same read as the index'),
+      tabId: z.string().optional().describe('Exact tab ID (default: the first tab)'),
+      account: accountParam,
+      confirmToken: confirmTokenParam,
+    }),
+  }, async ({ docId, text, index, revision, tabId, account, confirmToken }, ctx) => {
+    const args: GogArg[] = ['docs', 'suggestions', 'insert', pos(docId), pos(text), `--index=${index}`, `--revision=${revision}`];
+    if (tabId) args.push(`--tab-id=${tabId}`);
+    const got = await runOrDiagnose(['docs', 'info', pos(docId)], { account });
+    if (got.isError) return got;
+    const title = docTitle(resultText(got));
+    const doc = { id: docId, ...(title !== undefined ? { title } : {}) };
+    const at = { index, ...(tabId ? { tabId } : {}) };
+    const confirmation = await requireDispatchConfirmation(ctx, {
+      action: 'docs.suggestion-insert',
+      message: 'Review and confirm this suggestion — the Doc\'s owner and collaborators will see it and can be notified:',
+      confirmationLabel: 'Confirm that this suggestion should be posted now.',
+      details: { doc, ...at, textPreview: bodyPreview(text) },
+      unsupportedNote: 'Ask the user to suggest the edit from Google Docs.',
+      fallback: {
+        args: { docId, text, index, revision, tabId, account },
+        tool: 'gog_docs_suggestions_insert',
+        account,
+        confirmToken,
+        subject: () => {
+          const view = { doc, ...at, text };
+          return { target: docId, revision, payload: view, preview: view };
+        },
+      },
+    });
+    if (confirmation) return confirmation;
+    return runOrDiagnose(args, { account });
+  });
+
+  server.registerTool('gog_docs_fetch', {
+    description: 'Save many Google Docs as JSON snapshots (plain text of every tab, title and revision), one <docId>.json per Doc, '
+      + 'on the gog server\'s filesystem. A repeat call reuses the snapshots it already has and fetches only what is missing. '
+      + 'Returns the file for each Doc and any errors, not the text: to read a Doc use gog_docs_read. On a hosted deployment '
+      + 'you cannot read that filesystem.',
+    // Writes files on the gog host: not read-only (audit SEC-4). It only creates or refreshes its own snapshots.
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    inputSchema: z.object({
+      docIds: z.array(z.string().min(1)).min(1).describe('Doc IDs or URLs'),
+      outputDir: z.string().optional().describe('Snapshot directory, which must be private (mode 0700; created that way if missing) and inside the server\'s GOG_FILE_ROOTS directories. Default: doc-snapshots in the first of them.'),
+      refresh: z.boolean().optional().describe('Fetch every Doc again. Without it an existing snapshot is reused even if the Doc has changed.'),
+      account: accountParam,
+    }),
+  }, async ({ docIds, outputDir, refresh, account }) => {
+    const dir = outputDir ?? join(fileRoots()[0]!, 'doc-snapshots');
+    confinePath(dir, 'outputDir');
+    const args: GogArg[] = ['docs', 'fetch', { kind: 'file', flag: 'ids-file', contents: `${docIds.join('\n')}\n` }, `--output-dir=${dir}`];
+    if (refresh) args.push('--refresh');
+    return runOrDiagnose(args, { account, timeout: DOCS_BULK_TIMEOUT_MS, includeStdoutOnError: true });
+  });
+
+  server.registerTool('gog_docs_sync', {
+    description: 'Push local Markdown files into tabs of an existing Google Doc, one file per tab, as listed in a JSON manifest on the '
+      + 'gog server\'s filesystem: {"tabs":[{"file":"intro.md","title":"Intro"},{"file":"api.md","tab":"t.abc123"}]}, with file '
+      + 'paths relative to the manifest. Previews by default; set apply to replace the content of those tabs. Other tabs are '
+      + 'never touched. A tab edited in Docs since the last sync is refused unless overwriteRemote is set. Local installs only.',
+    annotations: { destructiveHint: true, openWorldHint: true },
+    inputSchema: z.object({
+      docId: z.string().describe('Doc ID or URL'),
+      manifest: z.string().describe('Path to the manifest JSON, inside the server\'s GOG_FILE_ROOTS directories'),
+      state: z.string().optional().describe('File recording the last sync, also inside GOG_FILE_ROOTS (default: the manifest path plus .state.json)'),
+      apply: z.boolean().optional().describe('Write the tabs (default: preview only)'),
+      createTabs: z.boolean().optional().describe('Create tabs named by title that do not exist yet'),
+      overwriteRemote: z.boolean().optional().describe('Replace tabs even if they were edited in Docs since the last sync; those edits are lost'),
+      account: accountParam,
+    }),
+  }, async ({ docId, manifest, state, apply, createTabs, overwriteRemote, account }) => {
+    confinePath(manifest, 'manifest');
+    // The default is checked too: a symlink could sit where gog will write it.
+    confinePath(state ?? `${manifest}.state.json`, 'state');
+    const args: GogArg[] = ['docs', 'sync', pos(docId), `--manifest=${manifest}`];
+    if (state) args.push(`--state=${state}`);
+    if (apply) args.push('--apply');
+    if (createTabs) args.push('--create-tabs');
+    if (overwriteRemote) args.push('--overwrite-remote');
+    return runOrDiagnose(args, { account, timeout: DOCS_BULK_TIMEOUT_MS });
   });
 
   server.registerTool('gog_docs_export', {
@@ -485,21 +584,41 @@ export function registerExtraDocsTools(server: McpServer): void {
 
   server.registerTool('gog_docs_comments_add', {
     description:
-      'Add a comment to a Google Doc. Optionally attach quoted text that appears as the highlighted passage in the Google Docs UI. '
+      'Add a comment to a Google Doc. Use at (literal text) or range to anchor it to a passage, which needs edit access and '
+      + 'highlights the passage in Docs; an anchored comment can also be assigned to someone. '
       + 'The Doc\'s owner and everyone the text +mentions are notified, so this reads the Doc and asks the MCP host to show '
-      + 'the user a confirmation prompt with the Doc, the text and who is mentioned first; nothing is posted unless they '
+      + 'the user a confirmation prompt with the Doc, the text, the anchor, the assignee and who is mentioned first; nothing is posted unless they '
       + 'accept.' + CONFIRM_FALLBACK_DESCRIPTION,
     annotations: { destructiveHint: false, openWorldHint: true },
     inputSchema: z.object({
       docId: z.string().describe('Doc ID (from the URL)'),
       content: z.string().describe('Comment text'),
-      quoted: z.string().optional().describe('Quoted text to attach to the comment (shown in UIs when available)'),
+      quoted: z.string().optional().describe('Quoted text to store with the comment. It does not anchor the comment; use at or range for that. Not with at or range.'),
+      at: z.string().min(1).optional().describe('Anchor to this literal text in the document body'),
+      range: z.string().optional().describe('Anchor to START:END instead of at (UTF-16 indexes, end exclusive, e.g. "25:40")'),
+      occurrence: z.number().int().min(1).optional().describe('Use the Nth `at` match (1-based; needed when it matches more than once)'),
+      matchCase: z.boolean().optional().describe('Case-sensitive `at` matching'),
+      tab: z.string().optional().describe('Tab title or ID for at or range (default: the first tab)'),
+      assignee: z.string().optional().describe('Email address to assign the comment to, which may notify them (needs at or range)'),
       account: accountParam,
       confirmToken: confirmTokenParam,
     }),
-  }, async ({ docId, content, quoted, account, confirmToken }, ctx) => {
+  }, async ({ docId, content, quoted, at, range, occurrence, matchCase, tab, assignee, account, confirmToken }, ctx) => {
+    if (at !== undefined && range !== undefined) throw new Error('Pass at or range, not both.');
+    const anchored = at !== undefined || range !== undefined;
+    if (anchored && quoted) throw new Error('quoted cannot be combined with at or range.');
+    if (!anchored && (tab || assignee)) throw new Error('tab and assignee require at or range.');
+    if (at === undefined && (occurrence !== undefined || matchCase)) throw new Error('occurrence and matchCase require at.');
     const args: GogArg[] = ['docs', 'comments', 'add', pos(docId), pos(content)];
     if (quoted) args.push(`--quoted=${quoted}`);
+    if (at !== undefined) args.push(`--at=${at}`);
+    if (range !== undefined) args.push(`--range=${range}`);
+    if (occurrence !== undefined) args.push(`--occurrence=${occurrence}`);
+    if (matchCase) args.push('--match-case');
+    if (tab) args.push(`--tab=${tab}`);
+    if (assignee) args.push(`--assignee=${assignee}`);
+    const anchor = anchored ? { anchor: { at, range, occurrence, matchCase, tab } } : {};
+    const assigned = assignee ? { assignee } : {};
     const got = await runOrDiagnose(['docs', 'info', pos(docId)], { account });
     if (got.isError) return got;
     const title = docTitle(resultText(got));
@@ -509,15 +628,15 @@ export function registerExtraDocsTools(server: McpServer): void {
       action: 'docs.comment-add',
       message: 'Review and confirm this comment — the Doc\'s owner and anyone mentioned are notified:',
       confirmationLabel: 'Confirm that this comment should be posted now.',
-      details: { doc, textPreview: bodyPreview(content), quoted, mentions },
+      details: { doc, textPreview: bodyPreview(content), quoted, ...anchor, ...assigned, mentions },
       unsupportedNote: 'Ask the user to comment from Google Docs.',
       fallback: {
-        args: { docId, content, quoted, account },
+        args: { docId, content, quoted, at, range, occurrence, matchCase, tab, assignee, account },
         tool: 'gog_docs_comments_add',
         account,
         confirmToken,
         subject: () => {
-          const view = { doc, text: content, quoted, mentions };
+          const view = { doc, text: content, quoted, ...anchor, ...assigned, mentions };
           return { target: docId, payload: view, preview: view };
         },
       },

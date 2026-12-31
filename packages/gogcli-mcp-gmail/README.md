@@ -44,7 +44,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 claude mcp add gogcli-gmail -- gogcli-mcp-gmail
 ```
 
-## Extra Gmail Tools (66)
+## Extra Gmail Tools (68)
 
 Plus 8 auth tools, 6 base Gmail tools (search, get, send, reply, reply_all, run) and `gog_upload_slots`: 81 in all.
 
@@ -65,6 +65,8 @@ Plus 8 auth tools, 6 base Gmail tools (search, get, send, reply, reply_all, run)
 | `gog_gmail_thread_get` | Get a thread with all messages, optionally with sanitized content and attachments |
 | `gog_gmail_thread_modify` | Modify labels on all messages in a thread |
 | `gog_gmail_thread_attachments` | List all attachments in a thread (fetch each with `gog_gmail_attachment`) |
+| `gog_gmail_thread_ids` | List every message in a thread by ID, date, sender and subject, without bodies |
+| `gog_gmail_export_raw` | Save one message as an .eml file on the gog server |
 
 ### Labels
 

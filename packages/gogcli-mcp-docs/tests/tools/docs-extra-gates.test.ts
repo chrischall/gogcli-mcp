@@ -135,3 +135,44 @@ describe('docTitle', () => {
     expect(docTitle('nope')).toBeUndefined();
   });
 });
+
+describe('gog_docs_comments_add anchors', () => {
+  it('shows the anchor and assignee in the prompt', async () => {
+    stub();
+    const { harness, details } = await prompted();
+    await harness.callTool('gog_docs_comments_add', { docId: 'd1', content: 'Hm', at: 'Revenue', assignee: 'bob@example.com' });
+    expect(details()).toMatchObject({ anchor: { at: 'Revenue' }, assignee: 'bob@example.com' });
+  });
+});
+
+describe('gog_docs_suggestions_insert', () => {
+  const ARGS = { docId: 'd1', text: 'New line', index: 12, revision: 'r1' };
+
+  it('asks with the Doc, position and text, then suggests', async () => {
+    stub();
+    const { harness, details } = await prompted();
+    await harness.callTool('gog_docs_suggestions_insert', ARGS);
+    expect(details()).toEqual({ doc: { id: 'd1', title: 'Q3 plan' }, index: 12, textPreview: 'New line' });
+    expect(callsTo('docs', 'suggestions', 'insert')).toHaveLength(1);
+  });
+
+  it('suggests nothing when declined or the read fails', async () => {
+    stub();
+    expect(json(await (await prompted({ action: 'decline' })).harness.callTool('gog_docs_suggestions_insert', ARGS)))
+      .toMatchObject({ cancelled: true, action: 'docs.suggestion-insert' });
+    stub('docs info');
+    expect((await (await prompted()).harness.callTool('gog_docs_suggestions_insert', ARGS)).isError).toBe(true);
+    expect(callsTo('docs', 'suggestions', 'insert')).toHaveLength(0);
+  });
+
+  it('token fallback: changed text is refused; the same call posts', async () => {
+    process.env.MCP_CONFIRM_MODE = 'ask-user';
+    stub(undefined, '{}');
+    const harness = await unprompted();
+    const p1 = json(await harness.callTool('gog_docs_suggestions_insert', ARGS));
+    expect(p1.preview).toEqual({ doc: { id: 'd1' }, index: 12, text: 'New line' });
+    expect(json(await harness.callTool('gog_docs_suggestions_insert', { ...ARGS, text: 'Other', confirmToken: p1.confirmToken })).error).toBeDefined();
+    await harness.callTool('gog_docs_suggestions_insert', { ...ARGS, confirmToken: p1.confirmToken });
+    expect(callsTo('docs', 'suggestions', 'insert')).toHaveLength(1);
+  });
+});

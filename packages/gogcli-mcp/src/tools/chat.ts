@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import {
@@ -11,6 +12,7 @@ import type { GogArg } from '../runner.js';
 import { attachInlineParam, inlineAttachmentArgs } from '../attachments.js';
 import { ATTACH_INLINE_ALTERNATIVE, blobKeysParam, confineUploadPaths, readBlobFiles, releaseBlobs } from '../upload-slots.js';
 import { pos } from '../argv.js';
+import { confinePath, fileRoots } from '../file-roots.js';
 import {
   attachmentDetails,
   attachmentNames,
@@ -23,6 +25,9 @@ import {
   requireDispatchConfirmation,
   senderPreview,
 } from '../dispatch-confirmation.js';
+
+// Several attachments of up to 200 MB each: the runner's 30 s default is too short.
+const CHAT_DOWNLOAD_TIMEOUT_MS = 300_000;
 
 // gog's spellings of `send` under `messages` and `dm` (internal/cmd/chat_messages.go, chat_dm.go).
 const CHAT_SEND_WORDS = new Set(['send', 'create', 'post']);
@@ -186,6 +191,7 @@ export function registerChatTools(server: McpServer): void {
       'Read messages in a space. The JSON carries each message\'s @-mentions and a summary of its emoji reactions '
       + '(gog >= 0.38.0) alongside the text, so "who was tagged" and "did anyone react" are answerable without extra calls. '
       + 'senderName (users/…) and senderType (HUMAN or BOT) identify who wrote it; display names can be changed or shared. '
+      + 'An uploaded file or Drive link shows up under attachments; fetch uploads with gog_chat_attachments_download. '
       + 'unread=true returns only what arrived after the account last read the space — the cheap way to answer "what did I '
       + 'miss". Newest-first needs an explicit order="createTime desc"; Chat\'s own default is oldest-first.'
       + workspaceOnlyNote,
@@ -206,6 +212,30 @@ export function registerChatTools(server: McpServer): void {
     if (order) args.push(`--order=${order}`);
     pushPaginationFlags(args, { max, pageToken, page, all });
     return runOrDiagnose(args, { account });
+  });
+
+  server.registerTool('gog_chat_attachments_download', {
+    description:
+      'Download the files uploaded to a Chat message onto the gog server\'s filesystem, and return each one\'s path, size and '
+      + 'SHA-256. Name a message to get all its uploads, or one attachment (its name, from gog_chat_messages_list). A Drive '
+      + 'file attached to a message is not downloaded: it comes back as skipped with its driveFileId, for the Drive tools. '
+      + 'On a hosted deployment you cannot read that filesystem.'
+      + workspaceOnlyNote,
+    // Writes files on the gog host and can overwrite one: not read-only (audit SEC-4).
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
+    inputSchema: z.object({
+      name: z.string().describe('Message ("spaces/AAAA/messages/BBBB") or one attachment ("spaces/AAAA/messages/BBBB/attachments/CCCC")'),
+      out: z.string().optional().describe('Output directory (end it with /), or a file path when there is one attachment. Must be inside the server\'s GOG_FILE_ROOTS directories. Default: chat-attachments/ in the first of them.'),
+      overwrite: z.boolean().optional().describe('Overwrite an existing file. Needs `out` to be a file path; gog refuses it for a directory, where the sender chose the filenames.'),
+      account: accountParam,
+    }),
+  }, async ({ name, out, overwrite, account }) => {
+    // gog's own default is its working directory, which is outside the roots.
+    const dest = out ?? `${join(fileRoots()[0]!, 'chat-attachments')}/`;
+    confinePath(dest, 'out');
+    const args: GogArg[] = ['chat', 'attachments', 'download', pos(name), `--out=${dest}`];
+    if (overwrite) args.push('--overwrite');
+    return runOrDiagnose(args, { account, timeout: CHAT_DOWNLOAD_TIMEOUT_MS, includeStdoutOnError: true });
   });
 
   server.registerTool('gog_chat_messages_search', {

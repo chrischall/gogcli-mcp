@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { registerExtraDocsTools } from '../../src/tools/docs-extra.js';
 import * as lib from '../../../gogcli-mcp/src/lib.js';
 import { createTestHarness } from '@chrischall/mcp-utils/test';
@@ -2354,5 +2354,73 @@ describe('dropdown chips (gog >= 0.49)', () => {
         '--occurrence=2', '--match-case', '--at-end', '--tab=T', '--batch=b1'],
       { account: undefined },
     );
+  });
+});
+
+describe('gog 0.51 / 0.52 additions', () => {
+  const savedRoots = process.env.GOG_FILE_ROOTS;
+  beforeEach(() => { process.env.GOG_FILE_ROOTS = '/tmp/gog-test-root'; });
+  afterEach(() => { process.env.GOG_FILE_ROOTS = savedRoots; });
+  const ROOT = lib.ATTACHMENT_DOWNLOAD_ROOT;
+  const long = { account: undefined, timeout: 300_000 };
+  const call = async (name: string, args: Record<string, unknown>) => {
+    vi.mocked(lib.runOrDiagnose).mockResolvedValue(rawTextResult('{}'));
+    return (await setupHandlers()).callTool(name, args);
+  };
+
+  it('read passes suggestionsView in json mode', async () => {
+    await call('gog_docs_read', { docId: 'd', format: 'json', suggestionsView: 'inline' });
+    expect(lib.runOrDiagnose).toHaveBeenCalledWith(
+      ['docs', 'raw', pos('d'), '--pretty', '--suggestions-view=inline'], { account: undefined, lossless: true });
+  });
+
+  it('fetch sends the IDs as a file and defaults to the first file root', async () => {
+    const ids = { kind: 'file', flag: 'ids-file', contents: 'a\nb\n' };
+    await call('gog_docs_fetch', { docIds: ['a', 'b'] });
+    expect(lib.runOrDiagnose).toHaveBeenLastCalledWith(
+      ['docs', 'fetch', ids, `--output-dir=${lib.fileRoots()[0]}/doc-snapshots`], { ...long, includeStdoutOnError: true });
+    await call('gog_docs_fetch', { docIds: ['a', 'b'], outputDir: `${ROOT}/s`, refresh: true });
+    expect(lib.runOrDiagnose).toHaveBeenLastCalledWith(
+      ['docs', 'fetch', ids, `--output-dir=${ROOT}/s`, '--refresh'], { ...long, includeStdoutOnError: true });
+  });
+
+  it('sync previews by default and passes every flag', async () => {
+    await call('gog_docs_sync', { docId: 'd', manifest: `${ROOT}/m.json` });
+    expect(lib.runOrDiagnose).toHaveBeenLastCalledWith(['docs', 'sync', pos('d'), `--manifest=${ROOT}/m.json`], long);
+    await call('gog_docs_sync', { docId: 'd', manifest: `${ROOT}/m.json`, state: `${ROOT}/s.json`, apply: true, createTabs: true, overwriteRemote: true });
+    expect(lib.runOrDiagnose).toHaveBeenLastCalledWith(
+      ['docs', 'sync', pos('d'), `--manifest=${ROOT}/m.json`, `--state=${ROOT}/s.json`, '--apply', '--create-tabs', '--overwrite-remote'], long);
+  });
+
+  it('comments_add passes a text anchor and an assignee', async () => {
+    await call('gog_docs_comments_add', { docId: 'd', content: 'c', at: 'Revenue', occurrence: 2, matchCase: true, tab: 't.1', assignee: 'a@x.com' });
+    expect(lib.runOrDiagnose).toHaveBeenLastCalledWith(
+      ['docs', 'comments', 'add', pos('d'), pos('c'), '--at=Revenue', '--occurrence=2', '--match-case', '--tab=t.1', '--assignee=a@x.com'], { account: undefined });
+    await call('gog_docs_comments_add', { docId: 'd', content: 'c', range: '2:5' });
+    expect(lib.runOrDiagnose).toHaveBeenLastCalledWith(['docs', 'comments', 'add', pos('d'), pos('c'), '--range=2:5'], { account: undefined });
+  });
+
+  it('suggestions_insert passes the tab', async () => {
+    await call('gog_docs_suggestions_insert', { docId: 'd', text: 'hi', index: 4, revision: 'r1', tabId: 't.1' });
+    expect(lib.runOrDiagnose).toHaveBeenLastCalledWith(
+      ['docs', 'suggestions', 'insert', pos('d'), pos('hi'), '--index=4', '--revision=r1', '--tab-id=t.1'], { account: undefined });
+  });
+
+  it.each([
+    ['gog_docs_read', { docId: 'd', suggestionsView: 'inline' }, /requires format/],
+    ['gog_docs_fetch', { docIds: ['a'], outputDir: '/etc' }, /outside the directories/],
+    ['gog_docs_sync', { docId: 'd', manifest: '/etc/m.json' }, /outside the directories/],
+    ['gog_docs_sync', { docId: 'd', manifest: `${ROOT}/m.json`, state: '/etc/s' }, /outside the directories/],
+    ['gog_docs_comments_add', { docId: 'd', content: 'c', at: 'x', range: '1:2' }, /not both/],
+    ['gog_docs_comments_add', { docId: 'd', content: 'c', at: 'x', quoted: 'q' }, /cannot be combined/],
+    ['gog_docs_comments_add', { docId: 'd', content: 'c', assignee: 'a@x.com' }, /require at or range/],
+    ['gog_docs_comments_add', { docId: 'd', content: 'c', tab: 't' }, /require at or range/],
+    ['gog_docs_comments_add', { docId: 'd', content: 'c', range: '1:2', occurrence: 1 }, /require at\./],
+    ['gog_docs_comments_add', { docId: 'd', content: 'c', matchCase: true }, /require at\./],
+  ])('%s refuses bad input (%#)', async (name, args, message) => {
+    const result = await call(name, args);
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toMatch(message);
+    expect(lib.runOrDiagnose).not.toHaveBeenCalled();
   });
 });

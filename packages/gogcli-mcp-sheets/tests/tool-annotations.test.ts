@@ -4,7 +4,7 @@ import { describeToolAnnotations, LOCAL_AUTH_TOOLS } from '../../gogcli-mcp/test
 
 // The same registrar list src/index.ts hands to runMcp.
 describeToolAnnotations([authToolsFor('sheets'), registerSheetsTools, registerExtraSheetsTools] as never, {
-  tools: 80,
-  destructive: 42,
+  tools: 83,
+  destructive: 45,
   local: [...LOCAL_AUTH_TOOLS, 'gog_sheets_batch_begin'],
 });
