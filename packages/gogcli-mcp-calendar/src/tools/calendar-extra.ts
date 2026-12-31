@@ -258,7 +258,8 @@ export function registerExtraCalendarTools(server: McpServer): void {
   });
 
   server.registerTool('gog_calendar_freebusy', {
-    description: 'Query free/busy intervals for one or more calendars over a time window.',
+    description: 'Query free/busy intervals for one or more calendars over a time window. '
+      + 'Calendars that cannot be read are listed in calendarErrors with incomplete: true; their busy times are unknown, not free.',
     annotations: { readOnlyHint: true, openWorldHint: true },
     inputSchema: z.object({
       from: z.string().describe('Start time (RFC3339, required)'),
@@ -551,7 +552,8 @@ export function registerExtraCalendarTools(server: McpServer): void {
 
   server.registerTool('gog_calendar_conflicts', {
     description: 'Find overlapping (conflicting) events across one or more calendars in a time window. '
-      + 'Describe the window ONE way only: today or week on its own, or from + to, or from + days, or days on its own.',
+      + 'Describe the window ONE way only: today or week on its own, or from + to, or from + days, or days on its own. '
+      + 'Calendars that cannot be read are listed in calendarErrors with incomplete: true; their busy times are unknown, not free.',
     annotations: { readOnlyHint: true, openWorldHint: true },
     inputSchema: z.object({
       from: z.string().optional().describe('Start time (RFC3339, date, or relative: today, tomorrow, monday)'),
@@ -581,7 +583,8 @@ export function registerExtraCalendarTools(server: McpServer): void {
 
   server.registerTool('gog_calendar_team', {
     description: 'Show the events (or busy/free blocks) of every member of a Google Group, side by side. Google Workspace '
-      + 'only, and it needs the groups scope as well as calendar (re-auth with services calendar,groups) to expand the group.',
+      + 'only, and it needs the groups scope as well as calendar (re-auth with services calendar,groups) to expand the group. '
+      + 'Members whose calendar cannot be read are listed in calendarErrors with incomplete: true.',
     annotations: { readOnlyHint: true, openWorldHint: true },
     inputSchema: z.object({
       groupEmail: z.string().describe('Google Group email (e.g. eng@example.com)'),

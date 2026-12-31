@@ -171,6 +171,23 @@ describe('assertRunPathsConfined', () => {
       expect(() => assertRunPathsConfined('admin', 'users', ['list', '--service-account=/etc/sa.json'])).not.toThrow();
     });
 
+    // docs sync (gog 0.51) reads a manifest and writes a state file on the gog host.
+    it.each([
+      [['d1', '--manifest=/etc/m.json']],
+      [['d1', '--manifest', ssh]],
+      [['d1', '--state=~/.zshrc', '--apply']],
+    ])('refuses docs sync %j outside GOG_FILE_ROOTS', (args) => {
+      expect(() => assertRunPathsConfined('docs', 'sync', args)).toThrow(/--(manifest|state) .*outside the directories/);
+    });
+
+    it('allows docs sync inside GOG_FILE_ROOTS', () => {
+      expect(() => assertRunPathsConfined('docs', 'sync', ['d1', `--manifest=${join(scratch, 'm.json')}`, `--state=${join(scratch, 's.json')}`])).not.toThrow();
+    });
+
+    it('does not treat --state as a path for classroom, where it is a status filter', () => {
+      expect(() => assertRunPathsConfined('classroom', 'courses', ['list', '--state=ACTIVE'])).not.toThrow();
+    });
+
     // searchconsole query --request takes inline JSON, @file, a plain path or -.
     it.each([
       [['--request={"a":1}']],
