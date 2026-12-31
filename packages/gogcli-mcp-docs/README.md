@@ -44,7 +44,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 claude mcp add gogcli-docs -- gogcli-mcp-docs
 ```
 
-## Extra Docs Tools (70)
+## Extra Docs Tools (73)
 
 Plus 8 auth tools, 7 base Docs tools (info, cat, create, write, find-replace, structure, run) and `gog_upload_slots` — 86 in all. The table below covers the most-used; `manifest.json` lists every one.
 
@@ -55,6 +55,9 @@ Plus 8 auth tools, 7 base Docs tools (info, cat, create, write, find-replace, st
 | `gog_docs_delete` | Delete content by character index range |
 | `gog_docs_edit` | Find and replace with case-sensitivity control |
 | `gog_docs_export` | Export as PDF, TXT, HTML, DOCX, RTF, ODT, or EPUB |
+| `gog_docs_suggestions_insert` | Propose inserting text as a pending suggestion (asks first) |
+| `gog_docs_fetch` | Save many Docs as resumable JSON snapshots on the gog server |
+| `gog_docs_sync` | Push local Markdown files into tabs of a Doc from a manifest (previews by default) |
 | `gog_docs_format` | Apply character / paragraph formatting (bold, color, alignment, …) |
 | `gog_docs_insert` | Insert text at a specific position |
 | `gog_docs_insert_file_chip` | Insert a native Drive file smart chip for a Drive file ID |

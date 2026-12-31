@@ -388,7 +388,7 @@ describe('gog_auth_run', () => {
     expect(runner.run).toHaveBeenCalledWith(['auth', 'list'], {});
   });
 
-  it.each(['list', 'status', 'services', 'alias'])('allows %s', async (subcommand) => {
+  it.each(['list', 'status', 'services', 'alias', 'check-operation'])('allows %s', async (subcommand) => {
     vi.mocked(runner.run).mockResolvedValue('ok');
     const harness = await setupHandlers();
     const result = await harness.callTool('gog_auth_run', { subcommand, args: [] });

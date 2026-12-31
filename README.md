@@ -14,13 +14,13 @@ A monorepo of [Model Context Protocol](https://modelcontextprotocol.io) servers 
 
 | Package | Tools | Description |
 |---------|-------|-------------|
-| [gogcli-mcp](packages/gogcli-mcp) | 129 | All services — common subset of Sheets, Docs, Gmail, Calendar, Drive, Slides, Classroom, Tasks, Contacts, Chat, Forms, Apps Script, plus a `gog_<service>_run` escape hatch per service (incl. Keep, Photos, YouTube, Search Console, Sites, Groups, Admin, AdSense, Analytics) |
-| [gogcli-mcp-sheets](packages/gogcli-mcp-sheets) | 80 | Auth + full Sheets (tabs, formatting, named ranges, tables, charts, data sources, …) |
-| [gogcli-mcp-docs](packages/gogcli-mcp-docs) | 88 | Auth + full Docs (insert, export, sed, comments, tables, tabs, headers, batches, …) |
+| [gogcli-mcp](packages/gogcli-mcp) | 130 | All services — common subset of Sheets, Docs, Gmail, Calendar, Drive, Slides, Classroom, Tasks, Contacts, Chat, Forms, Apps Script, plus a `gog_<service>_run` escape hatch per service (incl. Keep, Photos, YouTube, Search Console, Sites, Groups, Admin, AdSense, Analytics) |
+| [gogcli-mcp-sheets](packages/gogcli-mcp-sheets) | 83 | Auth + full Sheets (tabs, formatting, named ranges, tables, charts, data sources, …) |
+| [gogcli-mcp-docs](packages/gogcli-mcp-docs) | 91 | Auth + full Docs (insert, export, sed, comments, tables, tabs, headers, batches, …) |
 | [gogcli-mcp-drive](packages/gogcli-mcp-drive) | 58 | Auth + full Drive (upload/download, permissions, comments, revisions, shared drives, labels) |
 | [gogcli-mcp-slides](packages/gogcli-mcp-slides) | 57 | Auth + full Slides (authoring, tables, elements, templates, thumbnails) |
 | [gogcli-mcp-classroom](packages/gogcli-mcp-classroom) | 68 | Auth + full Classroom (courses, rosters, coursework, submissions, announcements, topics) |
-| [gogcli-mcp-gmail](packages/gogcli-mcp-gmail) | 81 | Auth + full Gmail (threads, labels, drafts, attachments, filters, send-as, bulk operations) |
+| [gogcli-mcp-gmail](packages/gogcli-mcp-gmail) | 83 | Auth + full Gmail (threads, labels, drafts, attachments, filters, send-as, bulk operations) |
 | [gogcli-mcp-contacts](packages/gogcli-mcp-contacts) | 31 | Auth + Contacts and the People API (Workspace directory search) |
 | [gogcli-mcp-calendar](packages/gogcli-mcp-calendar) | 48 | Auth + Calendar (events, focus time, working location, propose-time, conflicts) + Meet spaces |
 | [gogcli-mcp-maps](packages/gogcli-mcp-maps) | 15 | Auth + Google Places lookups and trip stops as pins on a map (KML/CSV in Drive for My Maps) |
@@ -219,7 +219,7 @@ student, spreadsheet or messages — rather than an opaque id:
 | Classroom | `gog_classroom_coursework_create` | unless `state` is `DRAFT` with no `scheduled` time |
 | Classroom | `gog_classroom_submissions_return` | always (the student is notified and sees the grade) |
 | Classroom | `gog_classroom_courses_delete`, `gog_classroom_coursework_delete` | always (submissions go with them) |
-| Drive / Docs | `gog_drive_comments_add`, `_reply`, `gog_docs_comments_add`, `_reply` | always (the owner, the thread and anyone +mentioned are notified) |
+| Drive / Docs | `gog_drive_comments_add`, `_reply`, `gog_docs_comments_add`, `_reply`, `gog_docs_suggestions_insert` | always (the owner, the thread and anyone +mentioned are notified) |
 | Drive | `gog_drive_delete` | only with `permanent: true` (moving to trash never asks) |
 | Gmail | `gog_gmail_batch_delete` | only with `force: true` (the messages bypass Trash) |
 | Gmail | `gog_gmail_vacation_update` | only with `enable` (the auto-reply goes to every sender in scope) |

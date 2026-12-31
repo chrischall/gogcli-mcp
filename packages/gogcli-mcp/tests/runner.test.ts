@@ -205,6 +205,24 @@ describe('run', () => {
     await expect(run(['calendar', 'freebusy'], { spawner: makeSpawner(code, stdout, 'boom') })).rejects.toThrow('boom');
   });
 
+  it('puts stdout after the error text only when includeStdoutOnError is set', async () => {
+    const out = '{"failed":1,"results":[{"documentId":"a"}]}\n';
+    await expect(run(['docs', 'fetch'], { spawner: makeSpawner(1, out, '1 failed'), includeStdoutOnError: true }))
+      .rejects.toThrow('1 failed\n{"failed":1,"results":[{"documentId":"a"}]}');
+    const plain = await run(['docs', 'fetch'], { spawner: makeSpawner(1, out, '1 failed') }).catch((e: Error) => e.message);
+    expect(plain).toBe('1 failed');
+    const empty = await run(['docs', 'fetch'], { spawner: makeSpawner(1, '\n', '1 failed'), includeStdoutOnError: true }).catch((e: Error) => e.message);
+    expect(empty).toBe('1 failed');
+  });
+
+  it('redacts stdout it puts in an error', async () => {
+    const token = `ya29.${'a'.repeat(40)}`;
+    const message = await run(['docs', 'fetch'], { spawner: makeSpawner(1, `{"x":"${token}"}`, 'boom'), includeStdoutOnError: true })
+      .catch((e: Error) => e.message);
+    expect(message).toMatch(/^boom\n/);
+    expect(message).not.toContain(token);
+  });
+
   it('returns stdout on exit code 0', async () => {
     const spawner = makeSpawner(0, '{"values":[["hello"]]}');
     const result = await run(['sheets', 'get', 'id1', 'A1'], { spawner });

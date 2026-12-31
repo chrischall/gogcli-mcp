@@ -110,6 +110,11 @@ export interface RunOptions {
   // and the call rejects, so one oversized download (a multi-GB Drive file read
   // through runBinary) cannot exhaust this process's memory.
   maxOutputBytes?: number;
+  // On a non-zero exit, put whatever gog wrote to stdout after its error text.
+  // For multi-item commands (docs fetch, chat attachments download, sheets
+  // reconcile) that report per-item results and THEN fail: stderr alone says
+  // "2 failed" without saying which, or that the rest is already done.
+  includeStdoutOnError?: boolean;
 }
 
 const TIMEOUT_MS = 30_000;
@@ -327,7 +332,7 @@ function formatTimeout(ms: number): string {
 // exit, and on timeout alike. A leaked temp file holds user email content.
 async function spawnWithTempFiles(
   args: Array<string | GogFileArg>,
-  opts: { timeout?: number; interactive?: boolean; spawner?: Spawner; binary?: boolean; maxOutputBytes?: number },
+  opts: { timeout?: number; interactive?: boolean; spawner?: Spawner; binary?: boolean; maxOutputBytes?: number; includeStdoutOnError?: boolean },
 ): Promise<string> {
   const { mkdtemp, mkdir, writeFile, rm } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');
@@ -377,7 +382,7 @@ async function spawnWithTempFiles(
 // in tests/runner.test.ts depend on.
 function spawnExecutor(
   args: Array<string | GogFileArg>,
-  opts: { timeout?: number; interactive?: boolean; spawner?: Spawner; binary?: boolean; maxOutputBytes?: number },
+  opts: { timeout?: number; interactive?: boolean; spawner?: Spawner; binary?: boolean; maxOutputBytes?: number; includeStdoutOnError?: boolean },
 ): Promise<string> {
   if (args.some(isGogFileArg)) {
     return spawnWithTempFiles(args, opts);
@@ -404,9 +409,9 @@ function isIncompleteCalendarResult(stdout: string): boolean {
 // injected `spawner` bypasses the real child_process spawn.
 async function spawnGog(
   fullArgs: string[],
-  opts: { timeout?: number; interactive?: boolean; spawner?: Spawner; binary?: boolean; maxOutputBytes?: number },
+  opts: { timeout?: number; interactive?: boolean; spawner?: Spawner; binary?: boolean; maxOutputBytes?: number; includeStdoutOnError?: boolean },
 ): Promise<string> {
-  const { timeout, interactive = false, spawner, binary = false, maxOutputBytes } = opts;
+  const { timeout, interactive = false, spawner, binary = false, maxOutputBytes, includeStdoutOnError = false } = opts;
   const spawn = spawner ?? (await import('node:child_process')).spawn as unknown as Spawner;
   const effectiveTimeout = timeout ?? TIMEOUT_MS;
 
@@ -490,7 +495,8 @@ async function spawnGog(
           resolve(partial);
           return;
         }
-        reject(new Error(stderr || `gog exited with code ${code}`));
+        const message = stderr || `gog exited with code ${code}`;
+        reject(new Error(includeStdoutOnError && partial.trim() ? `${message}\n${partial.trim()}` : message));
       }
     });
 
@@ -580,7 +586,7 @@ function assembleArgs(
 }
 
 export async function run(args: GogArg[], options: RunOptions = {}): Promise<string> {
-  const { account, spawner, interactive = false, timeout, readonly = false, redactMode = 'full', opaqueFields, gmailNoSend = false } = options;
+  const { account, spawner, interactive = false, timeout, readonly = false, redactMode = 'full', opaqueFields, gmailNoSend = false, includeStdoutOnError } = options;
   const base = redactMode === 'tokens' ? redactGoogleTokens : redactSecrets;
   // Only OUTPUT carries opaque payloads. An error message is prose by
   // definition, so it always takes the plain redactor — exempting a field there
@@ -596,7 +602,7 @@ export async function run(args: GogArg[], options: RunOptions = {}): Promise<str
   // into model context, where a sibling tool (gog_gmail_send) could exfiltrate
   // them.
   try {
-    return redact(await spawnExecutor(fullArgs, { timeout, interactive, spawner }));
+    return redact(await spawnExecutor(fullArgs, { timeout, interactive, spawner, includeStdoutOnError }));
   } catch (err) {
     // A thrown non-Error would make `.message` undefined and redact() blow up
     // with a TypeError, masking the real failure. Same instanceof guard the

@@ -3,10 +3,15 @@ import { z } from 'zod';
 import { accountParam, runOrDiagnose, registerRunTool } from './utils.js';
 import { pos } from '../argv.js';
 import type { GogArg } from '../runner.js';
-import { vetCommentsRun } from '../dispatch-confirmation.js';
+import { gatedElsewhere, hasCommandWord, vetCommentsRun } from '../dispatch-confirmation.js';
 
-/** gog_docs_run must not post the comments gog_docs_comments_add / _reply would ask about. */
+const SUGGESTION_INSERT_WORDS = new Set(['insert']);
+
+/** gog_docs_run must not post the comments or suggestions the gog_docs_comments_* / _suggestions_insert tools would ask about. */
 export function vetDocsRun(subcommand: string, args: readonly string[]): string | undefined {
+  if (subcommand.toLowerCase() === 'suggestions' && hasCommandWord(args, SUGGESTION_INSERT_WORDS)) {
+    return gatedElsewhere('gog docs suggestions insert', 'gog_docs_run', 'can notify the Doc\'s owner and collaborators', 'gog_docs_suggestions_insert');
+  }
   return vetCommentsRun('docs', subcommand, args);
 }
 

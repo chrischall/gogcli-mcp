@@ -12,7 +12,7 @@ import type { GogArg } from '../runner.js';
  * token, so one hallucinated call signs a hosted connector out until it
  * restarts. Signing an account out is for the user to do with `gog auth remove`.
  */
-export const AUTH_RUN_SUBCOMMANDS: readonly string[] = ['list', 'status', 'services', 'alias'];
+export const AUTH_RUN_SUBCOMMANDS: readonly string[] = ['list', 'status', 'services', 'alias', 'check-operation'];
 
 const GMAIL_SCOPE_MODES = ['full', 'modify', 'read-send', 'readonly', 'send'] as const;
 

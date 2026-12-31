@@ -44,7 +44,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 claude mcp add gogcli-sheets -- gogcli-mcp-sheets
 ```
 
-## Extra Sheets Tools (64)
+## Extra Sheets Tools (67)
 
 Plus 8 auth tools and 8 base Sheets tools (get, update, append, clear, metadata, create, find-replace, run) — 80 in all.
 
@@ -92,6 +92,9 @@ Plus 8 auth tools and 8 base Sheets tools (get, update, append, clear, metadata,
 | `gog_sheets_validation_clear` | Remove all data-validation rules from a range. |
 | `gog_sheets_delete_dimension` | Delete a row or column span, table-aware: intersecting tables are shrunk and their remaining data preserved. |
 | `gog_sheets_batch_update` | Update values in multiple ranges atomically with one Sheets API request. |
+| `gog_sheets_import` | Write CSV/TSV into a bounded range as literal text, optionally matching headers |
+| `gog_sheets_upsert` | Update rows by key and add missing ones (previews by default) |
+| `gog_sheets_reconcile` | Compare cells with the values they should hold and optionally fix them (previews by default) |
 | `gog_sheets_reorder_tab` | Move a tab to a specific 0-based position. |
 | `gog_sheets_chart_list` | List embedded charts in a spreadsheet. |
 | `gog_sheets_chart_get` | Get a chart's full definition (spec + position) by chart ID. |

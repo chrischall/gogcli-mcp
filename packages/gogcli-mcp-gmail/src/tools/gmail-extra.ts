@@ -2449,6 +2449,24 @@ export function registerExtraGmailTools(server: McpServer): void {
     return runOrDiagnose(args, { account, lossless: true });
   });
 
+  server.registerTool('gog_gmail_export_raw', {
+    description: 'Save one message as an .eml file: its exact RFC 822 bytes, written on the gog server\'s filesystem. Returns the '
+      + 'size and thread ID, not the content. To read a message use gog_gmail_get. On a hosted deployment you cannot read that filesystem.',
+    // Writes a file on the gog host and can overwrite one: not read-only (audit SEC-4).
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
+    inputSchema: z.object({
+      messageId: z.string().describe('Gmail message ID'),
+      out: z.string().describe('File to write, e.g. ~/gogcli-mcp-files/message.eml. Must be inside the server\'s GOG_FILE_ROOTS directories.'),
+      maxBytes: z.number().int().min(1).max(52428800).optional().describe('Refuse a message larger than this (default and maximum: 50 MiB)'),
+      account: accountParam,
+    }),
+  }, async ({ messageId, out, maxBytes, account }) => {
+    confinePath(out, 'out');
+    const args: GogArg[] = ['gmail', 'export', 'raw', pos(messageId), `--out=${out}`];
+    if (maxBytes !== undefined) args.push(`--max-bytes=${maxBytes}`);
+    return runOrDiagnose(args, { account });
+  });
+
   server.registerTool('gog_gmail_attachment', {
     description:
       'Download a Gmail attachment and deliver its contents so you can actually read them. Identify the ' +
@@ -2827,20 +2845,44 @@ export function registerExtraGmailTools(server: McpServer): void {
   });
 
   server.registerTool('gog_gmail_batch_modify', {
-    description: 'Modify labels on multiple messages in one call (add and/or remove labels).',
+    description: 'Add and/or remove labels on many messages in one call. Pass EITHER messageIds, which changes them at once, '
+      + 'OR query with max, which takes two calls: the first changes nothing and returns the matching message IDs and a '
+      + 'checksum; repeat it with that checksum as `apply` to make the change. If the matches have changed in between, gog '
+      + 'refuses and nothing is modified: preview again. A preview whose count equals max may have left matches out: raise max to cover them.',
     annotations: { destructiveHint: false, openWorldHint: true },
     inputSchema: z.object({
-      messageIds: z.array(z.string()).min(1).describe('Message IDs to modify'),
+      messageIds: z.array(z.string()).min(1).optional().describe('Message IDs to modify (instead of query)'),
+      query: z.string().optional().describe('Gmail search query selecting the messages (instead of messageIds). Requires max.'),
+      max: z.number().int().positive().optional().describe('The most matching messages to take (required with query); any further matches are left out'),
+      apply: z.string().optional().describe('The checksum the preview call returned; makes the change it previewed. Keep query, max, add and remove the same.'),
       add: z.string().optional().describe('Labels to add (comma-separated, name or ID)'),
       remove: z.string().optional().describe('Labels to remove (comma-separated, name or ID)'),
       account: accountParam,
     }),
-  }, async ({ messageIds, add, remove, account }) => {
-    const args: GogArg[] = ['gmail', 'batch', 'modify', ...messageIds.map(pos)];
+  }, async ({ messageIds, query, max, apply, add, remove, account }) => {
+    if ((messageIds === undefined) === (query === undefined)) {
+      throw new Error('Pass exactly one of messageIds or query.');
+    }
+    if (query !== undefined && max === undefined) throw new Error('query requires max: the most matching messages to take.');
+    if (query === undefined && (max !== undefined || apply !== undefined)) throw new Error('max and apply only go with query.');
+    const args: GogArg[] = ['gmail', 'batch', 'modify', ...(messageIds ?? []).map(pos)];
+    if (query !== undefined) args.push(`--query=${query}`);
+    if (max !== undefined) args.push(`--max=${max}`);
+    if (apply !== undefined) args.push(`--apply=${apply}`);
     if (add) args.push(`--add=${add}`);
     if (remove) args.push(`--remove=${remove}`);
     return runOrDiagnose(args, { account });
   });
+
+  server.registerTool('gog_gmail_thread_ids', {
+    description: 'List every message in a thread: ID, date, subject, from, to, cc and snippet, without the bodies. A cheap way to '
+      + 'see a long thread and pick which message to read with gog_gmail_get.',
+    annotations: { readOnlyHint: true, openWorldHint: true },
+    inputSchema: z.object({
+      threadId: z.string().describe('Gmail thread ID'),
+      account: accountParam,
+    }),
+  }, async ({ threadId, account }) => runOrDiagnose(['gmail', 'thread', 'ids', pos(threadId)], { account }));
 
   server.registerTool('gog_gmail_thread_get', {
     description: 'Get a Gmail thread with all messages. THIS IS THE CORRECT TOOL WHEN YOU ALREADY KNOW THE threadId — it returns the thread in full, so unlike a search it can never be truncated, mis-ranked, or come back empty because the query missed. Never re-discover a known thread with gog_gmail_search; read it here. For long threads that overflow context, use latestN to fetch only the most recent messages and/or snippetsOnly for a lightweight per-message headers+snippet view; sanitizeContent strips raw payloads/HTML and is the biggest size reducer when you do need bodies. Note each message carries two distinct id concepts: the top-level `id` (the Gmail short hex message id — pass THIS as replyToMessageId to reply) and the `Message-Id` header (the RFC822 `<…@host>` value used in In-Reply-To/References) — don\'t confuse either with the `threadId`. To reply to the thread itself, pass the thread\'s id as replyToThreadId on gog_gmail_drafts_create. Read-only: it lists attachments but never downloads them — fetch each one with gog_gmail_attachment.',
@@ -3261,6 +3303,7 @@ export function registerExtraGmailTools(server: McpServer): void {
     replyToThreadId: z.string().optional().describe('Reply to a Gmail THREAD id — passed to gog as --thread-id, which threads the draft using the thread\'s latest-message headers (In-Reply-To/References). This is what "reply to this thread" almost always means. Mutually exclusive with replyToMessageId (which wins if both are set). Thread ids and message ids are both 16-hex strings and easy to confuse — use this param, not replyToMessageId, when the id came from a thread.'),
     replyTo: z.string().optional().describe('Reply-To header address'),
     quote: z.boolean().optional().describe('Include the original message quoted below the body. Requires replyToMessageId or replyToThreadId. DEFAULTS OFF: a draft created with a reply target but without this threads correctly and still reads as a brand-new message, because gog only quotes by default on its reply subcommands. For a real reply draft prefer gog_gmail_drafts_reply / gog_gmail_drafts_reply_all, which also inherit the recipients and the "Re:" subject that this tool leaves to you.'),
+    missingInlineImages: z.enum(['error', 'placeholder']).optional().describe('What to do when the quoted original refers to inline images Gmail no longer has: error (default) saves nothing; placeholder saves the draft with visible placeholders and a warning. Requires quote.'),
     replyAll: z.boolean().optional().describe('Auto-populate recipients from the original message (reply-all), inferring To/Cc from it. Requires replyToMessageId or replyToThreadId. Explicit to/cc/bcc still apply on top; omitRecipients still suppresses them.'),
     attach: z.array(z.string()).optional().describe('File paths to attach (repeatable), resolved ON THE GOG SERVER\'s filesystem — NOT this client\'s. Only usable when gog runs on the same machine you do (local stdio); on a hosted deployment (e.g. mcp-host) these paths do not exist and the call fails with "no such file or directory" — use blobKeys (gog_upload_slots) or, for a small file, attachInline there. Read on the server, base64-encoded with a MIME type inferred from the extension. The JSON result echoes attached filenames and byte sizes — check it to confirm the files were found and embedded. On gog_gmail_drafts_update, supplying attach / attachInline / blobKeys REPLACES the draft\'s existing attachments; omitting all three preserves them (use clearAttachments to remove all). Must be inside the server\'s GOG_FILE_ROOTS directories (default ~/gogcli-mcp-files).'),
     attachInline: attachInlineParam,
@@ -3286,6 +3329,7 @@ export function registerExtraGmailTools(server: McpServer): void {
     replyToThreadId?: string;
     replyTo?: string;
     quote?: boolean;
+    missingInlineImages?: 'error' | 'placeholder';
     replyAll?: boolean;
     attach?: string[];
     attachInline?: InlineAttachmentInput[];
@@ -3328,6 +3372,7 @@ export function registerExtraGmailTools(server: McpServer): void {
     if (f.replyAll) args.push('--reply-all');
     if (f.replyTo) args.push(`--reply-to=${f.replyTo}`);
     if (f.quote) args.push('--quote');
+    if (f.missingInlineImages) args.push(`--missing-inline-images=${f.missingInlineImages}`);
     if (f.attach) for (const path of f.attach) args.push(`--attach=${path}`);
     // Same repeatable --attach flag, but the bytes travel with the call: the
     // runner writes each one to a temp file beside gog and passes that path.

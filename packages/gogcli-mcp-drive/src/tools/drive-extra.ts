@@ -120,13 +120,17 @@ export function registerExtraDriveTools(server: McpServer): void {
         'Read the current version with gog_drive_raw { fileId: "<fileId>", fields: "version" } — which answers {"version":"35"}, '
         + 'a JSON STRING (the Drive API serializes its int64 fields as strings). Convert it to a number before passing it here, or this param rejects it.',
       ),
+      includeCommittedRevision: z.boolean().optional().describe('Also return the revision this upload committed and its checksums, to prove what was written (requires ifVersion)'),
       mimeType: z.string().optional().describe('Override MIME type inference'),
       keepRevisionForever: z.boolean().optional().describe('Keep the new head revision forever (binary files only)'),
       convert: z.boolean().optional().describe('Auto-convert to native Google format based on file extension (create only)'),
       convertTo: z.string().optional().describe('Convert to a specific Google format: doc | sheet | slides (create only)'),
       account: accountParam,
     }),
-  }, async ({ localPath, content, blobKeys, name, parent, replace, ifVersion, mimeType, keepRevisionForever, convert, convertTo, account }) => {
+  }, async ({ localPath, content, blobKeys, name, parent, replace, ifVersion, includeCommittedRevision, mimeType, keepRevisionForever, convert, convertTo, account }) => {
+    if (includeCommittedRevision && ifVersion === undefined) {
+      throw new Error('includeCommittedRevision requires ifVersion: gog reports the committed revision only for a conditional replace.');
+    }
     if (ifVersion !== undefined && !replace) {
       throw new Error('ifVersion requires replace: a version precondition only applies when replacing an existing Drive file.');
     }
@@ -166,6 +170,7 @@ export function registerExtraDriveTools(server: McpServer): void {
     if (parent) args.push(`--parent=${parent}`);
     if (replace) args.push(`--replace=${replace}`);
     if (ifVersion !== undefined) args.push(`--if-version=${ifVersion}`);
+    if (includeCommittedRevision) args.push('--include-committed-revision');
     if (mimeType) args.push(`--mime-type=${mimeType}`);
     if (keepRevisionForever) args.push('--keep-revision-forever');
     if (convert) args.push('--convert');

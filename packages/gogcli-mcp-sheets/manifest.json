@@ -277,6 +277,18 @@
       "description": "Update values in multiple ranges atomically with one Sheets API request."
     },
     {
+      "name": "gog_sheets_import",
+      "description": "Write CSV/TSV into a bounded range as literal text, optionally matching headers"
+    },
+    {
+      "name": "gog_sheets_upsert",
+      "description": "Update rows by key and add missing ones (previews by default)"
+    },
+    {
+      "name": "gog_sheets_reconcile",
+      "description": "Compare cells with the values they should hold and optionally fix them (previews by default)"
+    },
+    {
       "name": "gog_sheets_reorder_tab",
       "description": "Move a tab to a specific 0-based position."
     },

@@ -14,9 +14,8 @@ import {
 import type { GogArg } from '../../../gogcli-mcp/src/lib.js';
 
 // A backup walks a whole mailbox / Drive and then commits and pushes with git,
-// so the runner's 30 s default would kill every real run. runOrDiagnose's
-// declared options type omits `timeout`, but it hands this same object to
-// run() unchanged (runProjected), which honours it — tests/tools/
+// so the runner's 30 s default would kill every real run. runOrDiagnose hands
+// its options to run() unchanged (runProjected), which honours it — tests/tools/
 // backup-timeout.test.ts pins that pass-through against the real seam.
 const BACKUP_TIMEOUT_MS = 600_000;
 

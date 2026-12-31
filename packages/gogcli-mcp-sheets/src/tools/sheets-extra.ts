@@ -18,6 +18,15 @@ import {
 } from '../../../gogcli-mcp/src/lib.js';
 import type { GogArg } from '../../../gogcli-mcp/src/lib.js';
 
+// Linux caps ONE argv element at 128 KiB, and gog's only alternative to inline
+// JSON here is an `@file`, so say so instead of failing as a bare E2BIG.
+const INLINE_JSON_MAX = 100_000;
+function assertInlineJsonFits(value: string, param: string): void {
+  if (!value.startsWith('@') && Buffer.byteLength(value, 'utf8') > INLINE_JSON_MAX) {
+    throw new Error(`${param} exceeds the 100 KB inline limit; split it across several calls.`);
+  }
+}
+
 // Pull the text out of a single-text-block tool result; undefined for any
 // other shape (error results are still text blocks, so they parse below).
 function resultText(result: CallToolResult): string | undefined {
@@ -801,6 +810,76 @@ export function registerExtraSheetsTools(server: McpServer): void {
     if (responseRender) args.push(`--response-render=${responseRender}`);
     if (responseDateTimeRender) args.push(`--response-date-time-render=${responseDateTimeRender}`);
     return runOrDiagnose(args, { account });
+  });
+
+  server.registerTool('gog_sheets_import', {
+    description: 'Write CSV or TSV into a bounded range of an existing sheet. Every cell is stored as literal text: "=A1" stays '
+      + 'text and "007" keeps its zeros. Input larger than the range is refused. With matchHeaders, the input\'s header row is '
+      + 'matched to the sheet\'s and only those columns are written.',
+    annotations: { destructiveHint: true, openWorldHint: true },
+    inputSchema: z.object({
+      spreadsheetId: z.string().describe('Spreadsheet ID'),
+      range: z.string().describe('Bounded destination including the sheet name, e.g. "Sheet1!A1:D500". With matchHeaders its first row is the header row.'),
+      content: z.string().optional().describe('The CSV/TSV text itself. Pass exactly one of content or file.'),
+      file: z.string().optional().describe('Path to a CSV/TSV file on the gog server, inside its GOG_FILE_ROOTS directories. Use content on a hosted deployment.'),
+      format: z.enum(['csv', 'tsv']).optional().describe('Input format (default: csv)'),
+      matchHeaders: z.boolean().optional().describe('Match input columns to the sheet\'s header names and leave the other columns alone'),
+      account: accountParam,
+    }),
+  }, async ({ spreadsheetId, range, content, file, format, matchHeaders, account }) => {
+    if ((content === undefined) === (file === undefined)) throw new Error('Pass exactly one of content or file.');
+    const args: GogArg[] = ['sheets', 'import', pos(spreadsheetId), pos(range)];
+    if (file !== undefined) args.push(`--file=${confinePath(file, 'file')}`);
+    else args.push({ kind: 'file', flag: 'file', contents: content as string, ext: format ?? 'csv' });
+    if (format) args.push(`--format=${format}`);
+    if (matchHeaders) args.push('--match-headers');
+    return runOrDiagnose(args, { account });
+  });
+
+  server.registerTool('gog_sheets_upsert', {
+    description: 'Update rows by key and add the ones that are missing. Each input row is matched on a unique text key column; '
+      + 'only the listed columns are written. Previews by default (`plan` lists each cell it would write); set apply to write. '
+      + 'Nothing is written if the table changes while gog is planning.',
+    annotations: { destructiveHint: true, openWorldHint: true },
+    inputSchema: z.object({
+      spreadsheetId: z.string().describe('Spreadsheet ID'),
+      range: z.string().describe('Bounded table range including the sheet name and header row, e.g. "Sheet1!A1:F500". New rows must fit inside it.'),
+      key: z.string().describe('Header of the unique text column to match rows on'),
+      columns: z.array(z.string()).min(1).describe('Headers of the columns to write. A header containing a comma cannot be used.'),
+      rowsJson: z.string().describe('JSON array of objects keyed by header, e.g. [{"SKU":"A-1","Price":9.5}]. Each needs the key, as a string; null leaves a cell alone. (An "@/path" form is read on the gog server, not your machine.)'),
+      apply: z.boolean().optional().describe('Write the changes (default: preview only)'),
+      account: accountParam,
+    }),
+  }, async ({ spreadsheetId, range, key, columns, rowsJson, apply, account }) => {
+    confineAtFile(rowsJson, 'rowsJson');
+    assertInlineJsonFits(rowsJson, 'rowsJson');
+    // gog splits --columns on commas with no escape.
+    if (columns.some((c) => c.includes(','))) throw new Error('A column header containing a comma cannot be used: gog splits the list on commas.');
+    const args: GogArg[] = [
+      'sheets', 'upsert', pos(spreadsheetId), pos(range), `--key=${key}`, `--columns=${columns.join(',')}`, `--rows-json=${rowsJson}`,
+    ];
+    if (apply) args.push('--apply');
+    return runOrDiagnose(args, { account });
+  });
+
+  server.registerTool('gog_sheets_reconcile', {
+    description: 'Compare cells with the values they should hold, and optionally fix them. Previews by default: `changes` lists each '
+      + 'cell that differs, with its current value and any formula it would replace. Set apply to write the values and read them '
+      + 'back to check. Refuses cells it cannot safely replace, such as chips, rich text and array-formula results.',
+    annotations: { destructiveHint: true, openWorldHint: true },
+    inputSchema: z.object({
+      spreadsheetId: z.string().describe('Spreadsheet ID'),
+      dataJson: z.string().describe('JSON array of {range, values}, e.g. [{"range":"Sheet1!A1:B2","values":[["a",1],[null,""]]}]. null skips a cell, "" clears it. (An "@/path" form is read on the gog server, not your machine.)'),
+      apply: z.boolean().optional().describe('Write the differences (default: preview only)'),
+      account: accountParam,
+    }),
+  }, async ({ spreadsheetId, dataJson, apply, account }) => {
+    confineAtFile(dataJson, 'dataJson');
+    assertInlineJsonFits(dataJson, 'dataJson');
+    const args: GogArg[] = ['sheets', 'reconcile', pos(spreadsheetId), `--data-json=${dataJson}`];
+    if (apply) args.push('--apply');
+    // A failed read-back exits non-zero AFTER the write; its mismatches are on stdout.
+    return runOrDiagnose(args, { account, includeStdoutOnError: true });
   });
 
   server.registerTool('gog_sheets_batch_request', {
