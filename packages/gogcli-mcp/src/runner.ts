@@ -120,7 +120,7 @@ const TIMEOUT_MS = 30_000;
 // so the requirement change is surfaced in the release notes (see
 // .github/release.yml). This is the single source of truth for the required
 // version; keep the README/CLAUDE.md mention in sync.
-export const MIN_GOG_VERSION = '0.50.0';
+export const MIN_GOG_VERSION = '0.52.0';
 
 // Interpret the GOG_READONLY kill-switch. `readEnvVar` already treats blank
 // values, 'undefined'/'null' sentinels, and unresolved .mcpb placeholders
@@ -385,6 +385,19 @@ function spawnExecutor(
   return spawnGog(args as string[], opts);
 }
 
+// gog >= 0.52 exits 1 from `calendar freebusy|conflicts|team` when a calendar
+// could not be read, but still writes what it did read to stdout, marked
+// `incomplete: true` with a `calendarErrors` list. That is an answer, and it
+// says what is missing, so it is returned rather than replaced by stderr.
+function isIncompleteCalendarResult(stdout: string): boolean {
+  try {
+    const parsed = JSON.parse(stdout) as { incomplete?: unknown; calendarErrors?: unknown } | null;
+    return parsed?.incomplete === true && Array.isArray(parsed.calendarErrors);
+  } catch {
+    return false;
+  }
+}
+
 // Owns everything process-specific — building the sanitized child env, PATH
 // augmentation, spawning, collecting stdout/stderr, and the timeout kill. It
 // returns raw output (no redaction — `run()` wraps that around it). The
@@ -472,6 +485,11 @@ async function spawnGog(
           resolve(stdout);
         }
       } else {
+        const partial = Buffer.concat(stdoutChunks).toString();
+        if (code === 1 && !binary && isIncompleteCalendarResult(partial)) {
+          resolve(partial);
+          return;
+        }
         reject(new Error(stderr || `gog exited with code ${code}`));
       }
     });

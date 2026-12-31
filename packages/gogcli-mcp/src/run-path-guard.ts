@@ -17,7 +17,7 @@
 //   roots, whether it is attached (`--out=x`) or the next token (`--out x`).
 // - the short spellings `-o` / `-f` are refused, since a cluster (`-yf x`,
 //   `-o/etc/x`) hides the value; the long form is confined instead.
-// - per-service path flags too: keep's `--service-account` (a key JSON), and
+// - per-service path flags too: `docs sync`'s `--manifest` / `--state`, keep's `--service-account` (a key JSON), and
 //   searchconsole's `--request`, which is inline JSON (passes) or a file
 //   (`@path` or a bare path, confined; stdin `-` refused).
 // - flags that make gog RUN a local program (`--on-change`, `--on-new`,
@@ -42,7 +42,7 @@ const POSITIONAL_PATH_SUBCOMMANDS: Readonly<Record<string, Readonly<Record<strin
   },
 };
 
-/** Long flags (lower-case, no dashes) whose value is a local path (from `gog schema`, v0.41.0). */
+/** Long flags (lower-case, no dashes) whose value is a local path (from `gog schema`, checked against v0.52.0). */
 const PATH_FLAGS = new Set(['out', 'output', 'out-dir', 'output-dir', 'dir', 'worker-dir', 'attach', 'file', 'key', 'cert', 'replacements']);
 
 /** Per service: flags that look like paths but carry Drive file IDs. */
@@ -50,8 +50,9 @@ const ID_FLAGS: Readonly<Record<string, ReadonlySet<string>>> = {
   drive: new Set(['file', 'filter-file']),
 };
 
-/** Per service: extra flags whose value is a local path (keep's service-account key JSON). */
+/** Per service: extra flags whose value is a local path (`docs sync`'s manifest and state files, keep's service-account key JSON). */
 const SERVICE_PATH_FLAGS: Readonly<Record<string, ReadonlySet<string>>> = {
+  docs: new Set(['manifest', 'state']),
   keep: new Set(['service-account']),
 };
 

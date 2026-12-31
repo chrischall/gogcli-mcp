@@ -186,6 +186,25 @@ describe('run', () => {
     }
   });
 
+  // gog >= 0.52 exits 1 when some calendar could not be read, with everything it
+  // DID read on stdout. Dropping that loses the whole answer to one bad calendar.
+  it('keeps an incomplete calendar result that gog exits 1 with', async () => {
+    const partial = '{"calendarErrors":[{"calendar":"x@y.com","reasons":["notFound"]}],"calendars":{"primary":{}},"incomplete":true}';
+    const spawner = makeSpawner(1, partial, 'calendar results incomplete (1 unread)');
+    expect(await run(['calendar', 'freebusy'], { spawner })).toBe(partial);
+  });
+
+  it.each([
+    ['another exit code', 2, '{"incomplete":true,"calendarErrors":[]}'],
+    ['JSON without the incomplete flag', 1, '{"calendarErrors":[]}'],
+    ['JSON without calendarErrors', 1, '{"incomplete":true}'],
+    ['a JSON null', 1, 'null'],
+    ['truncated JSON', 1, '{"incomplete":true,"calendarErrors":['],
+    ['no output', 1, ''],
+  ])('still rejects a failure with %s', async (_what, code, stdout) => {
+    await expect(run(['calendar', 'freebusy'], { spawner: makeSpawner(code, stdout, 'boom') })).rejects.toThrow('boom');
+  });
+
   it('returns stdout on exit code 0', async () => {
     const spawner = makeSpawner(0, '{"values":[["hello"]]}');
     const result = await run(['sheets', 'get', 'id1', 'A1'], { spawner });
